@@ -11,7 +11,7 @@
         "czproject/git-php": "^4.1",
         "dg/rss-php": "^1.7",
         "guzzlehttp/guzzle": "^6.1 || ^7.3 || ^8.0",
-        "mcp/sdk": "^0.9",
+        "mcp/sdk": "^0.10",
         "psr/log": "^3.0",
         "symfony/console": "^6.0 || ^7.0 || ^8.0",
         "symfony/finder": "^6.4 || ^7.3 || ^8.0",
