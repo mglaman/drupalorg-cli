@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2b656d9474e4fa861179e74eef125592",
+    "content-hash": "d91f848b25daf1bce76efa0a8ae51c30",
     "packages": [
         {
             "name": "caseyamcl/guzzle_retry_middleware",
