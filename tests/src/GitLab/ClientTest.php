@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace mglaman\DrupalOrg\Tests\GitLab;
 
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use mglaman\DrupalOrg\GitLab\Client;
 use mglaman\DrupalOrg\GitLab\Entity\GitLabIssue;
@@ -51,7 +53,7 @@ class ClientTest extends TestCase
         putenv($value === false ? $name : $name . '=' . $value);
     }
 
-    private function client(Response ...$responses): Client
+    private function client(Response|\Throwable ...$responses): Client
     {
         $this->responses = new MockHandler($responses);
         $stack = HandlerStack::create($this->responses);
@@ -374,6 +376,16 @@ class ClientTest extends TestCase
 
         self::assertNull($issues[1]);
         self::assertCount(2, $this->history);
+    }
+
+    public function testGetIssuesByIidReturnsNullWhenRequestFailsWithoutResponse(): void
+    {
+        $issues = $this->client(
+            new RequestException('Request failed', new Request('GET', 'projects/project%2Fdrupal/issues/1')),
+        )->getIssuesByIid('project/drupal', [1]);
+
+        self::assertNull($issues[1]);
+        self::assertCount(1, $this->history);
     }
 
     public function testGetIssuesByIidSendsNothingForNoIids(): void

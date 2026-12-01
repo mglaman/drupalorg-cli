@@ -2,7 +2,7 @@
 
 namespace mglaman\DrupalOrg\GitLab;
 
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -512,7 +512,7 @@ class Client
     private static function isUnauthorized(array $result): bool
     {
         $reason = $result['reason'] ?? null;
-        return $reason instanceof RequestException && $reason->getResponse()?->getStatusCode() === 401;
+        return $reason instanceof BadResponseException && $reason->getResponse()->getStatusCode() === 401;
     }
 
     /**
