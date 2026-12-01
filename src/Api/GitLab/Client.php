@@ -2,7 +2,7 @@
 
 namespace mglaman\DrupalOrg\GitLab;
 
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -25,7 +25,7 @@ class Client
     private bool $sendsToken = false;
 
     /**
-     * @param \GuzzleHttp\HandlerStack|null $handler
+     * @param \GuzzleHttp\HandlerStack<mixed>|null $handler
      *   Tests pass a stack built around a MockHandler so they can assert on the
      *   requests this client sends. Production callers pass nothing.
      */
@@ -512,7 +512,7 @@ class Client
     private static function isUnauthorized(array $result): bool
     {
         $reason = $result['reason'] ?? null;
-        return $reason instanceof RequestException && $reason->getResponse()?->getStatusCode() === 401;
+        return $reason instanceof BadResponseException && $reason->getResponse()->getStatusCode() === 401;
     }
 
     /**

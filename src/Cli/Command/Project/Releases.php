@@ -5,7 +5,7 @@ namespace mglaman\DrupalOrgCli\Command\Project;
 use mglaman\DrupalOrg\Action\Project\GetProjectReleasesAction;
 use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -97,11 +97,10 @@ class Releases extends ProjectCommandBase
         $answer = $helper->ask($input, $output, $question);
         if ($answer !== 'cancel') {
             $command = $this->getApplication()->find('project:release-notes');
-            $sub_input = new ArgvInput([
-            'application' => 'drupalorgcli',
-            'command' => 'drupalci:release-notes',
-            'project' => $this->projectName,
-            'version' => $answer,
+            $sub_input = new ArrayInput([
+                'command' => 'project:release-notes',
+                'project' => $this->projectName,
+                'version' => $answer,
             ]);
             $command->run($sub_input, $this->stdOut);
         }
