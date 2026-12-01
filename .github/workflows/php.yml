@@ -93,21 +93,34 @@ jobs:
     - name: phpunit
       run: ./vendor/bin/phpunit
 
-  phpunit-highest:
-    # The lock file targets PHP 8.2. This runs the tests against the newest
-    # dependencies a PHP 8.5 install resolves, such as Symfony 8 and Guzzle 8.
+  phpunit-deps:
+    # The lock file targets PHP 8.2. These run the tests against the
+    # dependencies a Drupal site can resolve instead: the newest ones on
+    # PHP 8.5 (Symfony 8, Guzzle 8), and Guzzle 7 with Symfony 6.4.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: highest
+            php: "8.5"
+            require: ""
+          - name: guzzle-7-symfony-6.4
+            php: "8.2"
+            require: "guzzlehttp/guzzle:^7.3 caseyamcl/guzzle_retry_middleware:^2.13 symfony/console:^6.4 symfony/process:^6.4 symfony/finder:^6.4"
+    name: phpunit-deps (${{ matrix.name }})
     steps:
     - uses: actions/checkout@v7
     - name: "Install PHP"
       uses: "shivammathur/setup-php@v2"
       with:
         coverage: "none"
-        php-version: "8.5"
+        php-version: ${{ matrix.php }}
         tools: composer:v2
-    - name: Install highest dependencies
+    - name: Install dependencies
       run: |
-        composer config platform.php 8.5.99
+        composer config platform.php ${{ matrix.php }}.99
+        if [ -n "${{ matrix.require }}" ]; then composer require --no-update ${{ matrix.require }}; fi
         composer update --prefer-dist --no-progress --with-all-dependencies
         composer show | grep -E '^(symfony/(console|process) |guzzlehttp/guzzle |mcp/sdk)'
     - name: phpunit
