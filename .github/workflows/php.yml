@@ -93,6 +93,26 @@ jobs:
     - name: phpunit
       run: ./vendor/bin/phpunit
 
+  phpunit-highest:
+    # The lock file targets PHP 8.2. This runs the tests against the newest
+    # dependencies a PHP 8.5 install resolves, such as Symfony 8 and Guzzle 8.
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: "Install PHP"
+      uses: "shivammathur/setup-php@v2"
+      with:
+        coverage: "none"
+        php-version: "8.5"
+        tools: composer:v2
+    - name: Install highest dependencies
+      run: |
+        composer config platform.php 8.5.99
+        composer update --prefer-dist --no-progress --with-all-dependencies
+        composer show | grep -E '^(symfony/(console|process) |guzzlehttp/guzzle |mcp/sdk)'
+    - name: phpunit
+      run: ./vendor/bin/phpunit
+
   drupal-compat:
     # Checks that this package can be installed as a dependency of a Drupal
     # site, so its Symfony constraints don't conflict with Drupal core's.
@@ -108,6 +128,8 @@ jobs:
             php: "8.3"
           - drupal: "11.x-dev"
             php: "8.4"
+          - drupal: "^12@rc"
+            php: "8.5"
     steps:
       - uses: actions/checkout@v7
         with:

@@ -47,13 +47,7 @@ class Application extends ParentApplication
             return $commands;
         }
 
-        $commands[] = new \SelfUpdate\SelfUpdateCommand(
-            new \SelfUpdate\SelfUpdateManager(
-                $this->getName(),
-                $this->getVersion(),
-                'mglaman/drupalorg-cli'
-            )
-        );
+        $commands[] = new Command\SelfUpdate();
         $commands[] = new Command\Completion();
         $commands[] = new Command\Issue\Link();
         $commands[] = new Command\Issue\Branch();
