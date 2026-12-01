@@ -3,8 +3,8 @@
 namespace mglaman\DrupalOrgCli\Command\Mcp;
 
 use Composer\InstalledVersions;
-use Mcp\Capability\Registry\Container;
-use Mcp\Server;
+use Mcp\Server\Capability\Registry\Container;
+use Mcp\Server\Server;
 use Mcp\Server\Transport\StdioTransport;
 use mglaman\DrupalOrg\Client;
 use mglaman\DrupalOrg\GitLab\Client as GitLabClient;
