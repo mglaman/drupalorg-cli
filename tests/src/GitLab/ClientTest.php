@@ -140,6 +140,19 @@ class ClientTest extends TestCase
         self::assertSame('{"body":"\/do:fork"}', (string) $request->getBody());
     }
 
+    public function testCloseIssueSendsCloseStateEvent(): void
+    {
+        $this->client(self::json(['iid' => 3583118, 'state' => 'closed']))->closeIssue('project/tool', 3583118);
+
+        $request = $this->sentRequest();
+        self::assertSame('PUT', $request->getMethod());
+        self::assertSame(
+            'https://git.drupalcode.org/api/v4/projects/project%2Ftool/issues/3583118',
+            (string) $request->getUri()
+        );
+        self::assertSame('{"state_event":"close"}', (string) $request->getBody());
+    }
+
     public function testCreateIssueSendsTitleDescriptionAndCommaSeparatedLabels(): void
     {
         $issue = $this->client(self::json(['iid' => 3590001], 201))
@@ -420,18 +433,5 @@ class ClientTest extends TestCase
             '{"target_project_id":100,"target_issue_iid":3585914,"link_type":"blocks"}',
             (string) $request->getBody()
         );
-    }
-
-    public function testCloseIssueSendsCloseStateEvent(): void
-    {
-        $this->client(self::json(['iid' => 3583118, 'state' => 'closed']))->closeIssue('project/tool', 3583118);
-
-        $request = $this->sentRequest();
-        self::assertSame('PUT', $request->getMethod());
-        self::assertSame(
-            'https://git.drupalcode.org/api/v4/projects/project%2Ftool/issues/3583118',
-            (string) $request->getUri()
-        );
-        self::assertSame('{"state_event":"close"}', (string) $request->getBody());
     }
 }
