@@ -74,8 +74,8 @@ Commands that fetch data accept `--format` / `-f`:
 |--------|-------------|---------|
 | `text` | Human-readable plain text (default) | All commands |
 | `json` | Machine-readable JSON | Most commands |
-| `md`   | Markdown suitable for display or copy-paste | `issue:show`, `issue:get-fork`, `mr:list`, `mr:status`, `mr:show`, `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
-| `llm`  | Structured XML optimised for agent consumption | `issue:show` (add `--with-comments` to include comment thread), `issue:get-fork`, `mr:list`, `mr:status`, `mr:show` (add `--with-comments` for review notes), `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
+| `md`   | Markdown suitable for display or copy-paste | `issue:show`, `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show`, `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
+| `llm`  | Structured XML optimised for agent consumption | `issue:show` (add `--with-comments` to include comment thread), `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show` (add `--with-comments` for review notes), `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
 
 **Agents should always pass `--format=llm`** to get rich, structured output
 with clearly labelled fields, contributor lists, and change records.
@@ -215,7 +215,8 @@ drupalorg issue:unlabel <ref> <label> [label...]
 drupalorg issue:relabel <ref> <label> [label...]
 ```
 
-List the issue forks you are a member of, with the status of each issue. Membership
+List the issue forks you are a member of, with the status of each issue. Unlike the
+commands above, these work for Drupal.org issue queues and GitLab work items alike. Membership
 comes from `issue:get-access`, and nothing removes it, so it piles up. Needs a GitLab
 token. `--status` keeps forks whose issue is `open`, `fixed`, `closed`, or `unknown`;
 `closed` includes Closed (fixed). Forks whose issue status could not be looked up are

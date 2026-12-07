@@ -42,7 +42,7 @@ class Forks extends Command
             $this->assertCanLeave($states, $format);
         }
 
-        $gitLabClient = new GitLabClient();
+        $gitLabClient = $this->createGitLabClient();
         $result = (new ListIssueForksAction($this->client, $gitLabClient))($states);
 
         if ($this->writeFormatted($result, $format)) {
@@ -63,6 +63,11 @@ class Forks extends Command
             return 1;
         }
         return $this->leaveForks($result->forks, new LeaveIssueForkAction($this->client, $gitLabClient));
+    }
+
+    protected function createGitLabClient(): GitLabClient
+    {
+        return new GitLabClient();
     }
 
     /**
