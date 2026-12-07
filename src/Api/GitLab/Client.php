@@ -128,6 +128,30 @@ class Client
     }
 
     /**
+     * PUT /projects/{path}/issues/{iid} with state_event=close
+     *
+     * Closes a GitLab issue or work item. drupalbot does not close a work
+     * item when it applies the state::closed label, so this is a separate
+     * call.
+     *
+     * @throws \Exception
+     */
+    public function closeIssue(string $projectPath, int $iid): \stdClass
+    {
+        $res = $this->client->request(
+            'PUT',
+            'projects/' . urlencode($projectPath) . '/issues/' . $iid,
+            ['json' => ['state_event' => 'close']],
+        );
+        if ($res->getStatusCode() !== 200) {
+            throw new \Exception('GitLab API error', $res->getStatusCode());
+        }
+        /** @var \stdClass $result */
+        $result = \json_decode($res->getBody()->getContents(), false, 512, JSON_THROW_ON_ERROR);
+        return $result;
+    }
+
+    /**
      * POST /projects/{path}/issues/{iid}/notes
      *
      * Posts a note (comment) to a GitLab issue or work item. Used to send

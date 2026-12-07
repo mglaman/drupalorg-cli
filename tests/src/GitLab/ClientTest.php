@@ -421,4 +421,17 @@ class ClientTest extends TestCase
             (string) $request->getBody()
         );
     }
+
+    public function testCloseIssueSendsCloseStateEvent(): void
+    {
+        $this->client(self::json(['iid' => 3583118, 'state' => 'closed']))->closeIssue('project/tool', 3583118);
+
+        $request = $this->sentRequest();
+        self::assertSame('PUT', $request->getMethod());
+        self::assertSame(
+            'https://git.drupalcode.org/api/v4/projects/project%2Ftool/issues/3583118',
+            (string) $request->getUri()
+        );
+        self::assertSame('{"state_event":"close"}', (string) $request->getBody());
+    }
 }

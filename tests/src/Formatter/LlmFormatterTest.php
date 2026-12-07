@@ -10,6 +10,7 @@ use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestItem;
@@ -531,6 +532,16 @@ class LlmFormatterTest extends TestCase
             '<url>https://git.drupalcode.org/project/tool/-/work_items/3583107#note_3625786</url>',
             $output,
         );
+    }
+
+    public function testWorkItemClosedResult(): void
+    {
+        $output = (new LlmFormatter())->format(new WorkItemClosedResult('project/tool', 3583118, false));
+
+        self::assertStringContainsString('<project_path>project/tool</project_path>', $output);
+        self::assertStringContainsString('<issue_iid>3583118</issue_iid>', $output);
+        self::assertStringContainsString('<url>https://git.drupalcode.org/project/tool/-/work_items/3583118</url>', $output);
+        self::assertStringContainsString('<already_closed>no</already_closed>', $output);
     }
 
     public function testWorkItemLinkResult(): void

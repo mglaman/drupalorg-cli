@@ -11,6 +11,7 @@ use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestDiffResult;
@@ -425,6 +426,17 @@ class MarkdownFormatter extends AbstractFormatter
             $result->targetProjectPath,
             $result->targetIid,
             $result->targetUrl(),
+        );
+    }
+
+    protected function formatWorkItemClosed(WorkItemClosedResult $result): string
+    {
+        return sprintf(
+            '%s [%s#%d](%s).',
+            $result->alreadyClosed ? 'Already closed' : 'Closed',
+            $result->projectPath,
+            $result->issueIid,
+            $result->workItemUrl(),
         );
     }
 

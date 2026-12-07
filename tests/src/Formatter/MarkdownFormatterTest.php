@@ -10,6 +10,7 @@ use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestItem;
@@ -515,6 +516,14 @@ class MarkdownFormatterTest extends TestCase
         self::assertSame(
             'Posted [note #3625786](https://git.drupalcode.org/project/tool/-/work_items/3583107#note_3625786) on project/tool#3583107.',
             $output,
+        );
+    }
+
+    public function testWorkItemClosedResult(): void
+    {
+        self::assertSame(
+            'Closed [project/tool#3583118](https://git.drupalcode.org/project/tool/-/work_items/3583118).',
+            (new MarkdownFormatter())->format(new WorkItemClosedResult('project/tool', 3583118, false))
         );
     }
 

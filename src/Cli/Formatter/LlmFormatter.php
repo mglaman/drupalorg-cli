@@ -11,6 +11,7 @@ use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestDiffResult;
@@ -577,6 +578,22 @@ XML;
     <url>{$targetUrl}</url>
   </target>
   <already_linked>{$alreadyLinked}</already_linked>
+</drupal_context>
+XML;
+    }
+
+    protected function formatWorkItemClosed(WorkItemClosedResult $result): string
+    {
+        $projectPath = $this->xmlEscape($result->projectPath);
+        $url = $this->xmlEscape($result->workItemUrl());
+        $alreadyClosed = $result->alreadyClosed ? 'yes' : 'no';
+
+        return <<<XML
+<drupal_context>
+  <project_path>{$projectPath}</project_path>
+  <issue_iid>{$result->issueIid}</issue_iid>
+  <url>{$url}</url>
+  <already_closed>{$alreadyClosed}</already_closed>
 </drupal_context>
 XML;
     }
