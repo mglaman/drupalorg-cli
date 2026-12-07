@@ -89,12 +89,14 @@ abstract class Command extends BaseCommand
 
     /**
      * @param array<int, string> $cmd
+     * @param float|null $timeout
+     *   Seconds before the process is stopped, or null for no limit.
      *
      * @todo most callers need a refactor.
      */
-    protected function runProcess(array $cmd): Process
+    protected function runProcess(array $cmd, ?float $timeout = 60): Process
     {
-        $process = new Process($cmd);
+        $process = new Process($cmd, null, null, null, $timeout);
         $process->run();
         return $process;
     }
