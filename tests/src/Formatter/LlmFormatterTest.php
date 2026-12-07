@@ -5,7 +5,11 @@ namespace mglaman\DrupalOrg\Tests\Formatter;
 use mglaman\DrupalOrg\Entity\IssueComment;
 use mglaman\DrupalOrg\Entity\IssueNode;
 use mglaman\DrupalOrg\Entity\Release;
+use mglaman\DrupalOrg\Enum\IssueState;
+use mglaman\DrupalOrg\Result\Issue\IssueForkItem;
+use mglaman\DrupalOrg\Result\Issue\IssueForkLeftResult;
 use mglaman\DrupalOrg\Result\Issue\IssueForkResult;
+use mglaman\DrupalOrg\Result\Issue\IssueForksResult;
 use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
@@ -549,5 +553,35 @@ class LlmFormatterTest extends TestCase
         $output = (new LlmFormatter())->format(new WorkItemLinkResult('project/tool', 3583118, 'relates_to', 'project/tool', 3582968, alreadyLinked: true));
 
         self::assertStringContainsString('<already_linked>yes</already_linked>', $output);
+    }
+
+    public function testIssueForksResult(): void
+    {
+        $output = (new LlmFormatter())->format(new IssueForksResult([
+            new IssueForkItem(
+                gitLabProjectId: 257877,
+                gitLabProjectPath: 'issue/canvas_tools-30',
+                projectMachineName: 'canvas_tools',
+                issueId: 30,
+                lastActivityAt: '2026-11-25T21:45:24Z',
+                state: IssueState::Closed,
+                statusLabel: 'closed (state::needsReview)',
+                issueUrl: 'https://git.drupalcode.org/project/canvas_tools/-/work_items/30',
+            ),
+        ]));
+
+        self::assertStringContainsString('<gitlab_project_path>issue/canvas_tools-30</gitlab_project_path>', $output);
+        self::assertStringContainsString('<issue_id>30</issue_id>', $output);
+        self::assertStringContainsString('<state>closed</state>', $output);
+        self::assertStringContainsString('<status>closed (state::needsReview)</status>', $output);
+        self::assertStringContainsString('<issue_url>https://git.drupalcode.org/project/canvas_tools/-/work_items/30</issue_url>', $output);
+    }
+
+    public function testIssueForkLeftResult(): void
+    {
+        $output = (new LlmFormatter())->format(new IssueForkLeftResult('issue/drupal-3383637'));
+
+        self::assertStringContainsString('<gitlab_project_path>issue/drupal-3383637</gitlab_project_path>', $output);
+        self::assertStringContainsString('<url>https://git.drupalcode.org/issue/drupal-3383637</url>', $output);
     }
 }

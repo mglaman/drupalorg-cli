@@ -5,7 +5,9 @@ namespace mglaman\DrupalOrgCli\Formatter;
 use mglaman\DrupalOrg\IssueTrait;
 use mglaman\DrupalOrg\Result\GitLab\GitLabIssueResult;
 use mglaman\DrupalOrg\Result\GitLab\GitLabIssuesResult;
+use mglaman\DrupalOrg\Result\Issue\IssueForkLeftResult;
 use mglaman\DrupalOrg\Result\Issue\IssueForkResult;
+use mglaman\DrupalOrg\Result\Issue\IssueForksResult;
 use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
@@ -204,6 +206,52 @@ XML;
   <exists>{$exists}</exists>
   <branches>
 {$branchItems}  </branches>
+</drupal_context>
+XML;
+    }
+
+    protected function formatIssueForks(IssueForksResult $result): string
+    {
+        $forkItems = '';
+        foreach ($result->forks as $fork) {
+            $path = $this->xmlEscape($fork->gitLabProjectPath);
+            $project = $this->xmlEscape($fork->projectMachineName);
+            $status = $this->xmlEscape($fork->statusLabel);
+            $lastActivity = $this->xmlEscape($fork->lastActivityAt);
+            $issueUrl = $this->xmlEscape($fork->issueUrl);
+            $forkItems .= <<<XML
+    <fork>
+      <gitlab_project_path>{$path}</gitlab_project_path>
+      <project>{$project}</project>
+      <issue_id>{$fork->issueId}</issue_id>
+      <state>{$fork->state->value}</state>
+      <status>{$status}</status>
+      <last_activity_at>{$lastActivity}</last_activity_at>
+      <issue_url>{$issueUrl}</issue_url>
+    </fork>
+
+XML;
+        }
+
+        return <<<XML
+<drupal_context>
+  <forks>
+{$forkItems}  </forks>
+</drupal_context>
+XML;
+    }
+
+    protected function formatIssueForkLeft(IssueForkLeftResult $result): string
+    {
+        $path = $this->xmlEscape($result->gitLabProjectPath);
+        $url = $this->xmlEscape($result->forkUrl());
+
+        return <<<XML
+<drupal_context>
+  <left_fork>
+    <gitlab_project_path>{$path}</gitlab_project_path>
+    <url>{$url}</url>
+  </left_fork>
 </drupal_context>
 XML;
     }

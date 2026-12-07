@@ -5,7 +5,9 @@ namespace mglaman\DrupalOrgCli\Formatter;
 use mglaman\DrupalOrg\IssueTrait;
 use mglaman\DrupalOrg\Result\GitLab\GitLabIssueResult;
 use mglaman\DrupalOrg\Result\GitLab\GitLabIssuesResult;
+use mglaman\DrupalOrg\Result\Issue\IssueForkLeftResult;
 use mglaman\DrupalOrg\Result\Issue\IssueForkResult;
+use mglaman\DrupalOrg\Result\Issue\IssueForksResult;
 use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
@@ -153,6 +155,36 @@ class MarkdownFormatter extends AbstractFormatter
             }
         }
         return implode("\n", $lines);
+    }
+
+    protected function formatIssueForks(IssueForksResult $result): string
+    {
+        $lines = [];
+        $lines[] = '# Issue Forks';
+        $lines[] = '';
+        if ($result->forks === []) {
+            $lines[] = 'No issue forks found.';
+            return implode("\n", $lines);
+        }
+        $lines[] = '| Fork | Issue | Status | Last activity |';
+        $lines[] = '|------|-------|--------|---------------|';
+        foreach ($result->forks as $fork) {
+            $lines[] = sprintf(
+                '| %s | [%s#%d](%s) | %s | %s |',
+                $fork->gitLabProjectPath,
+                $fork->projectMachineName,
+                $fork->issueId,
+                $fork->issueUrl,
+                $fork->statusLabel,
+                $fork->lastActivityAt,
+            );
+        }
+        return implode("\n", $lines);
+    }
+
+    protected function formatIssueForkLeft(IssueForkLeftResult $result): string
+    {
+        return sprintf('Left [%s](%s).', $result->gitLabProjectPath, $result->forkUrl());
     }
 
     protected function formatMergeRequestList(MergeRequestListResult $result): string

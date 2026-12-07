@@ -5,7 +5,11 @@ namespace mglaman\DrupalOrg\Tests\Formatter;
 use mglaman\DrupalOrg\Entity\IssueComment;
 use mglaman\DrupalOrg\Entity\IssueNode;
 use mglaman\DrupalOrg\Entity\Release;
+use mglaman\DrupalOrg\Enum\IssueState;
+use mglaman\DrupalOrg\Result\Issue\IssueForkItem;
+use mglaman\DrupalOrg\Result\Issue\IssueForkLeftResult;
 use mglaman\DrupalOrg\Result\Issue\IssueForkResult;
+use mglaman\DrupalOrg\Result\Issue\IssueForksResult;
 use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
@@ -534,5 +538,40 @@ class MarkdownFormatterTest extends TestCase
         $output = (new MarkdownFormatter())->format(new WorkItemLinkResult('project/tool', 3583118, 'relates_to', 'project/tool', 3582968, alreadyLinked: true));
 
         self::assertStringStartsWith('Already linked [project/tool#3583118]', $output);
+    }
+
+    public function testIssueForksResult(): void
+    {
+        $output = (new MarkdownFormatter())->format(new IssueForksResult([
+            new IssueForkItem(
+                gitLabProjectId: 257877,
+                gitLabProjectPath: 'issue/canvas_tools-30',
+                projectMachineName: 'canvas_tools',
+                issueId: 30,
+                lastActivityAt: '2026-11-25T21:45:24Z',
+                state: IssueState::Closed,
+                statusLabel: 'closed (state::needsReview)',
+                issueUrl: 'https://git.drupalcode.org/project/canvas_tools/-/work_items/30',
+            ),
+        ]));
+
+        self::assertStringContainsString('| Fork | Issue | Status | Last activity |', $output);
+        self::assertStringContainsString(
+            '| issue/canvas_tools-30 | [canvas_tools#30](https://git.drupalcode.org/project/canvas_tools/-/work_items/30) | closed (state::needsReview) | 2026-11-25T21:45:24Z |',
+            $output
+        );
+    }
+
+    public function testEmptyIssueForksResult(): void
+    {
+        self::assertStringContainsString('No issue forks found.', (new MarkdownFormatter())->format(new IssueForksResult([])));
+    }
+
+    public function testIssueForkLeftResult(): void
+    {
+        self::assertSame(
+            'Left [issue/drupal-3383637](https://git.drupalcode.org/issue/drupal-3383637).',
+            (new MarkdownFormatter())->format(new IssueForkLeftResult('issue/drupal-3383637'))
+        );
     }
 }

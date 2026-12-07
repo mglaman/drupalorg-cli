@@ -71,6 +71,8 @@ class Application extends ParentApplication
         $commands[] = new Command\Issue\Checkout();
         $commands[] = new Command\Issue\Fork();
         $commands[] = new Command\Issue\GetAccess();
+        $commands[] = new Command\Issue\Forks();
+        $commands[] = new Command\Issue\LeaveFork();
         $commands[] = new Command\Issue\Assign();
         $commands[] = new Command\Issue\Unassign();
         $commands[] = new Command\Issue\Reassign();

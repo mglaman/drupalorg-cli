@@ -4,7 +4,9 @@ namespace mglaman\DrupalOrgCli\Formatter;
 
 use mglaman\DrupalOrg\Result\GitLab\GitLabIssueResult;
 use mglaman\DrupalOrg\Result\GitLab\GitLabIssuesResult;
+use mglaman\DrupalOrg\Result\Issue\IssueForkLeftResult;
 use mglaman\DrupalOrg\Result\Issue\IssueForkResult;
+use mglaman\DrupalOrg\Result\Issue\IssueForksResult;
 use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
@@ -31,6 +33,8 @@ abstract class AbstractFormatter implements FormatterInterface
         return match (true) {
             $result instanceof IssueResult => $this->formatIssue($result),
             $result instanceof IssueForkResult => $this->formatIssueFork($result),
+            $result instanceof IssueForksResult => $this->formatIssueForks($result),
+            $result instanceof IssueForkLeftResult => $this->formatIssueForkLeft($result),
             $result instanceof IssueSearchResult => $this->formatIssueSearch($result),
             $result instanceof ProjectIssuesResult => $this->formatProjectIssues($result),
             $result instanceof MaintainerIssuesResult => $this->formatMaintainerIssues($result),
@@ -57,6 +61,8 @@ abstract class AbstractFormatter implements FormatterInterface
 
     abstract protected function formatIssue(IssueResult $result): string;
     abstract protected function formatIssueFork(IssueForkResult $result): string;
+    abstract protected function formatIssueForks(IssueForksResult $result): string;
+    abstract protected function formatIssueForkLeft(IssueForkLeftResult $result): string;
     abstract protected function formatIssueSearch(IssueSearchResult $result): string;
     abstract protected function formatProjectIssues(ProjectIssuesResult $result): string;
     abstract protected function formatMaintainerIssues(MaintainerIssuesResult $result): string;

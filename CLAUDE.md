@@ -16,6 +16,8 @@ This CLI reads from Drupal.org and automates local merge request workflows. Its 
 | `issue:patch` | | Generates a patch from committed changes |
 | `issue:interdiff` | | Generates interdiff between two commits |
 | `issue:link` | | Opens issue in browser |
+| `issue:forks` | | Lists the issue forks you're a member of, with each issue's status; `--leave` leaves those matching `--status` |
+| `issue:leave-fork` | | Removes your membership from one issue fork |
 | `issue:show` | | Displays issue details |
 | `maintainer:issues` | `mi` | Lists issues for a user |
 | `maintainer:release-notes` | `rn`, `mrn` | Generates release notes from git log |

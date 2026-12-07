@@ -92,8 +92,10 @@ Available commands:
   issue:apply               Applies the latest patch from an issue.
   issue:branch              Creates a branch for the issue.
   issue:checkout            Check out a branch from the GitLab issue fork.
+  issue:forks               List the issue forks you are a member of, with the status of each issue.
   issue:get-fork            Show the GitLab issue fork URLs and branches.
   issue:interdiff           Generate an interdiff for the issue from committed local changes.
+  issue:leave-fork          Remove your membership from an issue fork. The fork and its branches stay.
   issue:link                Opens an issue
   issue:patch               Generate a patch for the issue from committed local changes.
   issue:search        [is]  Searches issues for a project by title keyword.
