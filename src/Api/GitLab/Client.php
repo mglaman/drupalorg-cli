@@ -464,23 +464,38 @@ class Client
      */
     public function getIssuesByIid(string $projectPath, array $iids): array
     {
-        if ($iids === []) {
+        $path = 'projects/' . urlencode($projectPath) . '/issues/';
+        $paths = [];
+        foreach ($iids as $iid) {
+            $paths[$iid] = $path . $iid;
+        }
+        return $this->fetchIssues($paths);
+    }
+
+    /**
+     * @template TKey of array-key
+     * @param array<TKey, string> $paths
+     *   API paths of single work items.
+     * @return array<TKey, GitLabIssue|null>
+     */
+    private function fetchIssues(array $paths): array
+    {
+        if ($paths === []) {
             return [];
         }
 
-        $path = 'projects/' . urlencode($projectPath) . '/issues/';
         $promises = [];
-        foreach ($iids as $iid) {
-            $promises[$iid] = $this->client->requestAsync('GET', $path . $iid);
+        foreach ($paths as $key => $path) {
+            $promises[$key] = $this->client->requestAsync('GET', $path);
         }
         $results = Utils::settle($promises)->wait();
 
         if ($this->sendsToken) {
             $anonymousPromises = [];
-            foreach ($results as $iid => $result) {
+            foreach ($results as $key => $result) {
                 if (self::isUnauthorized($result)) {
-                    $anonymousPromises[$iid] = $this->client->sendAsync(
-                        new Request('GET', $path . $iid, self::DEFAULT_HEADERS),
+                    $anonymousPromises[$key] = $this->client->sendAsync(
+                        new Request('GET', $paths[$key], self::DEFAULT_HEADERS),
                         // Dropping the client's default headers leaves out the token.
                         ['headers' => null]
                     );
@@ -490,16 +505,16 @@ class Client
         }
 
         $issues = [];
-        foreach ($results as $iid => $result) {
+        foreach ($results as $key => $result) {
             if ($result['state'] !== PromiseInterface::FULFILLED) {
-                $issues[$iid] = null;
+                $issues[$key] = null;
                 continue;
             }
             try {
                 $data = \json_decode((string) $result['value']->getBody(), false, 512, JSON_THROW_ON_ERROR);
-                $issues[$iid] = GitLabIssue::fromStdClass($data);
+                $issues[$key] = GitLabIssue::fromStdClass($data);
             } catch (\JsonException) {
-                $issues[$iid] = null;
+                $issues[$key] = null;
             }
         }
 
