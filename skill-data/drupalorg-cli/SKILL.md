@@ -74,8 +74,8 @@ Commands that fetch data accept `--format` / `-f`:
 |--------|-------------|---------|
 | `text` | Human-readable plain text (default) | All commands |
 | `json` | Machine-readable JSON | Most commands |
-| `md`   | Markdown suitable for display or copy-paste | `issue:show`, `issue:get-fork`, `mr:list`, `mr:status`, `mr:show`, `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
-| `llm`  | Structured XML optimised for agent consumption | `issue:show` (add `--with-comments` to include comment thread), `issue:get-fork`, `mr:list`, `mr:status`, `mr:show` (add `--with-comments` for review notes), `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
+| `md`   | Markdown suitable for display or copy-paste | `issue:show`, `issue:get-fork`, `mr:list`, `mr:status`, `mr:show`, `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `project:clone`, `maintainer:issues` |
+| `llm`  | Structured XML optimised for agent consumption | `issue:show` (add `--with-comments` to include comment thread), `issue:get-fork`, `mr:list`, `mr:status`, `mr:show` (add `--with-comments` for review notes), `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `project:clone`, `maintainer:issues` |
 
 **Agents should always pass `--format=llm`** to get rich, structured output
 with clearly labelled fields, contributor lists, and change records.
@@ -289,6 +289,12 @@ drupalorg project:release-notes <project> <release> --format=llm
 # Accepts a full or short SHA; project is auto-detected from git remote if omitted
 # Tags are ordered oldest first, so the first tag is the release that shipped it
 drupalorg project:contains [project] <sha> --format=llm
+
+# Install a project into the current Composer site as a git checkout
+# Run from the site root. Runs "composer require drupal/<project> --prefer-source".
+# A project installed as a downloaded copy is refused; --reinstall replaces it
+# with a git checkout and discards local changes in its directory.
+drupalorg project:clone <project> [--reinstall] --format=llm
 
 # Open the project page in the default browser
 drupalorg project:link <project>

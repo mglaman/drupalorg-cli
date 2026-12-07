@@ -15,6 +15,8 @@ use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestItem;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestListResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestStatusResult;
+use mglaman\DrupalOrg\Enum\ProjectCloneOutcome;
+use mglaman\DrupalOrg\Result\Project\ProjectCloneResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
 use mglaman\DrupalOrg\Result\Project\ProjectReleasesResult;
@@ -194,6 +196,15 @@ class MarkdownFormatterTest extends TestCase
         self::assertStringContainsString('# Drupal', $output);
         self::assertStringContainsString('**10.3.8**', $output);
         self::assertStringContainsString('Security fixes', $output);
+    }
+
+    public function testProjectCloneResult(): void
+    {
+        $output = (new MarkdownFormatter())->format(new ProjectCloneResult('drupal/token', '/site/web/modules/contrib/token', ProjectCloneOutcome::Reinstalled));
+
+        self::assertStringContainsString('# Project Clone: drupal/token', $output);
+        self::assertStringContainsString('- **Path:** /site/web/modules/contrib/token', $output);
+        self::assertStringContainsString('- **Outcome:** reinstalled', $output);
     }
 
     public function testProjectContainsResult(): void

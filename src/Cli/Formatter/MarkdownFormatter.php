@@ -19,6 +19,7 @@ use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestListResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestStatusResult;
 use mglaman\DrupalOrg\Result\Issue\IssueSearchResult;
+use mglaman\DrupalOrg\Result\Project\ProjectCloneResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
 use mglaman\DrupalOrg\Result\Project\ProjectReleasesResult;
@@ -112,6 +113,16 @@ class MarkdownFormatter extends AbstractFormatter
             $description = $release->fieldReleaseShortDescription ?? '';
             $lines[] = "- **{$release->fieldReleaseVersion}** ({$date}) — {$description}";
         }
+        return implode("\n", $lines);
+    }
+
+    protected function formatProjectClone(ProjectCloneResult $result): string
+    {
+        $lines = [];
+        $lines[] = "# Project Clone: {$result->packageName}";
+        $lines[] = '';
+        $lines[] = "- **Path:** {$result->path}";
+        $lines[] = "- **Outcome:** {$result->outcome->value}";
         return implode("\n", $lines);
     }
 

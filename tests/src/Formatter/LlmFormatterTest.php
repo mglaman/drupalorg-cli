@@ -14,6 +14,8 @@ use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestItem;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestListResult;
+use mglaman\DrupalOrg\Enum\ProjectCloneOutcome;
+use mglaman\DrupalOrg\Result\Project\ProjectCloneResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
 use mglaman\DrupalOrg\Result\Project\ProjectReleasesResult;
@@ -214,6 +216,15 @@ class LlmFormatterTest extends TestCase
         self::assertStringContainsString('<version>10.3.8</version>', $output);
         self::assertStringContainsString('<date>', $output);
         self::assertStringContainsString('<description>Security fixes</description>', $output);
+    }
+
+    public function testProjectCloneResult(): void
+    {
+        $output = (new LlmFormatter())->format(new ProjectCloneResult('drupal/token', '/site/web/modules/contrib/token', ProjectCloneOutcome::Reinstalled));
+
+        self::assertStringContainsString('<package>drupal/token</package>', $output);
+        self::assertStringContainsString('<path>/site/web/modules/contrib/token</path>', $output);
+        self::assertStringContainsString('<outcome>reinstalled</outcome>', $output);
     }
 
     public function testProjectContainsResult(): void

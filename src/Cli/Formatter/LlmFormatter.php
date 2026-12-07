@@ -19,6 +19,7 @@ use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestListResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestStatusResult;
 use mglaman\DrupalOrg\Result\Issue\IssueSearchResult;
+use mglaman\DrupalOrg\Result\Project\ProjectCloneResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
 use mglaman\DrupalOrg\Result\Project\ProjectReleasesResult;
@@ -145,6 +146,22 @@ XML;
             $items .= "    </item>\n";
         }
         return "<drupal_context>\n  <project>{$projectTitle}</project>\n  <items>\n{$items}  </items>\n</drupal_context>";
+    }
+
+    protected function formatProjectClone(ProjectCloneResult $result): string
+    {
+        $package = $this->xmlEscape($result->packageName);
+        $path = $this->xmlEscape($result->path);
+
+        return <<<XML
+<drupal_context>
+  <project_clone>
+    <package>{$package}</package>
+    <path>{$path}</path>
+    <outcome>{$result->outcome->value}</outcome>
+  </project_clone>
+</drupal_context>
+XML;
     }
 
     protected function formatProjectContains(ProjectContainsResult $result): string

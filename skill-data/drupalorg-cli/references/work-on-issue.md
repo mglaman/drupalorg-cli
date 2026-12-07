@@ -11,6 +11,11 @@ never push to someone else's MR unannounced, and disclose AI-generated code.
 
 ---
 
+These steps run inside a git checkout of the project. For a contrib project
+that a Composer site installed as a downloaded copy, run
+`drupalorg project:clone <project>` from the site root first, then work in the
+path it prints.
+
 ## Step 1: Verify the Issue Fork
 
 Fetch the fork details to confirm a GitLab fork exists and discover available branches.
