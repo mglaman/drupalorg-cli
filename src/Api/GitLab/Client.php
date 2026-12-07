@@ -24,6 +24,8 @@ class Client
 
     private bool $sendsToken = false;
 
+    private ?int $currentUserId = null;
+
     /**
      * @param \GuzzleHttp\HandlerStack<mixed>|null $handler
      *   Tests pass a stack built around a MockHandler so they can assert on the
@@ -125,6 +127,73 @@ class Client
             return \json_decode($res->getBody()->getContents(), false, 512, JSON_THROW_ON_ERROR);
         }
         throw new \Exception('GitLab API error', $status);
+    }
+
+    /**
+     * Whether requests carry a token. Without one, GitLab treats every call as
+     * anonymous: membership filters return nothing and writes fail.
+     */
+    public function hasToken(): bool
+    {
+        return $this->sendsToken;
+    }
+
+    /**
+     * GET /user
+     *
+     * The ID of the user the token belongs to, fetched once per client.
+     *
+     * @throws \Exception
+     */
+    public function getCurrentUserId(): int
+    {
+        if ($this->currentUserId === null) {
+            $user = $this->get('user');
+            if (!is_object($user) || !isset($user->id) || !is_numeric($user->id)) {
+                throw new \RuntimeException('GitLab did not return the current user.');
+            }
+            $this->currentUserId = (int) $user->id;
+        }
+        return $this->currentUserId;
+    }
+
+    /**
+     * GET /projects?membership=true&simple=true
+     *
+     * Returns every project the current user is a member of, following
+     * pagination. Without a token, GitLab returns an empty list.
+     *
+     * @return \stdClass[]
+     * @throws \Exception
+     */
+    public function getMemberProjects(): array
+    {
+        $projects = [];
+        $page = 1;
+        do {
+            $result = $this->get('projects', [
+                'membership' => 'true',
+                'simple' => 'true',
+                'per_page' => 100,
+                'page' => $page,
+            ]);
+            $batch = is_array($result) ? $result : [];
+            $projects = [...$projects, ...$batch];
+            $page++;
+        } while (count($batch) === 100);
+        return $projects;
+    }
+
+    /**
+     * DELETE /projects/{path}/members/{user_id}
+     *
+     * Removes a direct member from a project. GitLab answers 204 with no body.
+     *
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    public function deleteProjectMember(string $projectPath, int $userId): void
+    {
+        $this->client->request('DELETE', 'projects/' . urlencode($projectPath) . '/members/' . $userId);
     }
 
     /**
@@ -470,6 +539,35 @@ class Client
             $paths[$iid] = $path . $iid;
         }
         return $this->fetchIssues($paths);
+    }
+
+    /**
+     * Fetch work items across projects concurrently.
+     *
+     * Failed or non-decodable responses map to null, as in getIssuesByIid().
+     *
+     * @param array<string, int[]> $iidsByProject
+     *   Iids keyed by project path.
+     * @return array<string, array<int, GitLabIssue|null>>
+     *   Work items keyed by project path, then iid.
+     */
+    public function getIssuesByProject(array $iidsByProject): array
+    {
+        $paths = [];
+        foreach ($iidsByProject as $projectPath => $iids) {
+            foreach ($iids as $iid) {
+                $paths[$projectPath . '#' . $iid] = 'projects/' . urlencode($projectPath) . '/issues/' . $iid;
+            }
+        }
+        $issues = $this->fetchIssues($paths);
+
+        $issuesByProject = array_fill_keys(array_keys($iidsByProject), []);
+        foreach ($iidsByProject as $projectPath => $iids) {
+            foreach ($iids as $iid) {
+                $issuesByProject[$projectPath][$iid] = $issues[$projectPath . '#' . $iid];
+            }
+        }
+        return $issuesByProject;
     }
 
     /**

@@ -215,6 +215,23 @@ drupalorg issue:unlabel <ref> <label> [label...]
 drupalorg issue:relabel <ref> <label> [label...]
 ```
 
+List the issue forks you are a member of, with the status of each issue. Membership
+comes from `issue:get-access`, and nothing removes it, so it piles up. Needs a GitLab
+token. `--status` keeps forks whose issue is `open`, `fixed`, `closed`, or `unknown`;
+`closed` includes Closed (fixed). Forks whose issue status could not be looked up are
+`unknown`, and `--leave` never acts on them.
+
+```bash
+drupalorg issue:forks --format=llm
+drupalorg issue:forks --status=fixed,closed --format=json
+
+# Leave one fork. The fork and its branches stay on GitLab.
+drupalorg issue:leave-fork <ref>
+
+# Leave every fork whose issue matches --status. Asks first unless --yes is passed.
+drupalorg issue:forks --status=fixed,closed --leave
+```
+
 Post a plain comment on a work item. Pass exactly one of `--message` or `--file`.
 Use `--file` for multi-paragraph Markdown; `--file=-` reads stdin. Prints the note URL.
 

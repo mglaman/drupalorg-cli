@@ -421,4 +421,59 @@ class ClientTest extends TestCase
             (string) $request->getBody()
         );
     }
+
+    public function testGetMemberProjectsFollowsPagination(): void
+    {
+        $firstPage = array_map(static fn(int $id) => ['id' => $id], range(1, 100));
+        $projects = $this->client(self::json($firstPage), self::json([['id' => 101]]))->getMemberProjects();
+
+        self::assertCount(101, $projects);
+        self::assertSame(
+            ['membership' => 'true', 'simple' => 'true', 'per_page' => '100', 'page' => '1'],
+            self::query($this->sentRequest(0))
+        );
+        self::assertSame('2', self::query($this->sentRequest(1))['page']);
+    }
+
+    public function testGetCurrentUserIdIsFetchedOnce(): void
+    {
+        $client = $this->client(self::json(['id' => 27012]));
+
+        self::assertSame(27012, $client->getCurrentUserId());
+        self::assertSame(27012, $client->getCurrentUserId());
+        self::assertCount(1, $this->history);
+        self::assertSame('https://git.drupalcode.org/api/v4/user', (string) $this->sentRequest()->getUri());
+    }
+
+    public function testDeleteProjectMemberAcceptsAnEmptyResponse(): void
+    {
+        $this->client(new Response(204))->deleteProjectMember('issue/drupal-3383637', 27012);
+
+        $request = $this->sentRequest();
+        self::assertSame('DELETE', $request->getMethod());
+        self::assertSame(
+            'https://git.drupalcode.org/api/v4/projects/issue%2Fdrupal-3383637/members/27012',
+            (string) $request->getUri()
+        );
+    }
+
+    public function testGetIssuesByProjectKeysResultsByProjectAndIid(): void
+    {
+        $issues = $this->client(
+            self::json(['iid' => 30, 'state' => 'closed']),
+            self::json(['iid' => 4, 'state' => 'opened']),
+            new Response(404),
+        )->getIssuesByProject([
+            'project/canvas_tools' => [30],
+            'project/simple_oauth_consumer_plugin' => [4, 5],
+        ]);
+
+        self::assertSame('closed', $issues['project/canvas_tools'][30]?->state);
+        self::assertSame('opened', $issues['project/simple_oauth_consumer_plugin'][4]?->state);
+        self::assertNull($issues['project/simple_oauth_consumer_plugin'][5]);
+        self::assertSame(
+            'https://git.drupalcode.org/api/v4/projects/project%2Fsimple_oauth_consumer_plugin/issues/4',
+            (string) $this->sentRequest(1)->getUri()
+        );
+    }
 }
