@@ -308,6 +308,12 @@ drupalorg project:release-notes <project> <release> --format=llm
 # Tags are ordered oldest first, so the first tag is the release that shipped it
 drupalorg project:contains [project] <sha> --format=llm
 
+# Install a project into the current Composer site as a git checkout
+# Run from the site root. Runs "composer require drupal/<project> --prefer-source".
+# A project installed as a downloaded copy is refused; --reinstall replaces it
+# with a git checkout and discards local changes in its directory.
+drupalorg project:clone <project> [--reinstall] --format=llm
+
 # Open the project page in the default browser
 drupalorg project:link <project>
 
