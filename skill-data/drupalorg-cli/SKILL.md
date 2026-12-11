@@ -278,6 +278,30 @@ drupalorg issue:relate <ref> <target-ref> --type=is_blocked_by
 # Linking an already-linked pair succeeds and reports already_linked.
 ```
 
+Close a work item. `issue:close` only closes it: drupalbot does not close a work item
+when it applies `state::closed`, so the labels and the close are separate steps. Set
+the labels first with `issue:label`, which replaces the old `state::` label because
+`state::` and `why::` are scoped. Don't use `issue:relabel` here; it drops the work
+item's other labels. `why::` is one of `cannotReproduce`, `duplicate`, `needsInfo`,
+`outdated`, `wontFix`, or `worksAsDesigned`. Closing a closed work item succeeds and
+reports already_closed.
+
+```bash
+# Close as a duplicate
+drupalorg issue:comment 'tool#3583118' --message="Closing as a duplicate of #3582968."
+drupalorg issue:label 'tool#3583118' state::closed why::duplicate
+drupalorg issue:relate 'tool#3583118' 'tool#3582968'
+drupalorg issue:close 'tool#3583118'
+
+# Close as fixed
+drupalorg issue:label 'tool#3583118' state::fixed
+drupalorg issue:close 'tool#3583118'
+
+# Close for another reason
+drupalorg issue:label 'tool#3583118' state::closed why::outdated
+drupalorg issue:close 'tool#3583118'
+```
+
 Authentication requires a GitLab token. The CLI reads `DRUPALORG_GITLAB_TOKEN` and
 falls back to `glab config get token --host git.drupalcode.org` when that env var is
 unset.

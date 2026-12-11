@@ -83,6 +83,7 @@ class Application extends ParentApplication
         $commands[] = new Command\Issue\Create();
         $commands[] = new Command\Issue\Template();
         $commands[] = new Command\Issue\Relate();
+        $commands[] = new Command\Issue\Close();
         $commands[] = new Command\MergeRequest\ListMergeRequests();
         $commands[] = new Command\MergeRequest\GetDiff();
         $commands[] = new Command\MergeRequest\GetFiles();
