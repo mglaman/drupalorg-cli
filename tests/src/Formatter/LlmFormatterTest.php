@@ -18,6 +18,10 @@ use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestItem;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestListResult;
+use mglaman\DrupalOrg\Result\Project\ModuleItem;
+use mglaman\DrupalOrg\Result\Project\ModuleReleaseItem;
+use mglaman\DrupalOrg\Result\Project\ModuleResult;
+use mglaman\DrupalOrg\Result\Project\ModuleSearchResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
 use mglaman\DrupalOrg\Result\Project\ProjectReleasesResult;
@@ -583,5 +587,88 @@ class LlmFormatterTest extends TestCase
 
         self::assertStringContainsString('<gitlab_project_path>issue/drupal-3383637</gitlab_project_path>', $output);
         self::assertStringContainsString('<url>https://git.drupalcode.org/issue/drupal-3383637</url>', $output);
+    }
+
+    private static function makeModuleItem(): ModuleItem
+    {
+        return new ModuleItem(
+            nid: 17345,
+            machineName: 'pathauto',
+            title: 'Pathauto & <friends>',
+            composerPackage: 'drupal/pathauto',
+            activeInstalls: 381494,
+            activeInstallsByBranch: ['8.x-1.x' => 381494],
+            securityCoverage: 'covered',
+            coreMinimum: 8,
+            coreMaximum: 12,
+            hasReleases: true,
+            maintenanceStatus: 'Actively maintained',
+            developmentStatus: 'Under active development',
+            categories: ['Automation'],
+            description: 'Generates URL aliases.',
+            url: 'https://www.drupal.org/project/pathauto',
+        );
+    }
+
+    private static function makeModuleResult(): ModuleResult
+    {
+        $release = new ModuleReleaseItem(
+            version: '8.x-1.16',
+            date: 1794138711,
+            coreCompatibility: '^10.2 || ^11',
+            securityCovered: true,
+            releaseTypes: ['Bug fixes'],
+            url: 'https://www.drupal.org/project/pathauto/releases/8.x-1.16',
+        );
+        return new ModuleResult(
+            module: self::makeModuleItem(),
+            creator: 'dave reid',
+            supportedBranches: ['8.x-1.'],
+            supportedReleases: [$release],
+        );
+    }
+
+    public function testModuleSearchResult(): void
+    {
+        $result = new ModuleSearchResult(
+            query: 'url & alias',
+            total: 287,
+            minCore: 10,
+            sort: 'relevance',
+            modules: [self::makeModuleItem()],
+        );
+
+        $output = (new LlmFormatter())->format($result);
+
+        self::assertStringStartsWith('<drupal_context>', $output);
+        self::assertStringContainsString('<query>url &amp; alias</query>', $output);
+        self::assertStringContainsString('<total>287</total>', $output);
+        self::assertStringContainsString('<shown>1</shown>', $output);
+        self::assertStringContainsString('<min_core>10</min_core>', $output);
+        self::assertStringContainsString("<modules>\n    <module>\n      <machine_name>pathauto</machine_name>", $output);
+        self::assertStringContainsString('<title>Pathauto &amp; &lt;friends&gt;</title>', $output);
+        self::assertStringContainsString('<core>8-12</core>', $output);
+        self::assertStringContainsString('<has_releases>true</has_releases>', $output);
+        self::assertStringContainsString('<branch name="8.x-1.x">381494</branch>', $output);
+        self::assertStringContainsString("<categories>\n        <category>Automation</category>\n      </categories>", $output);
+        self::assertStringContainsString('<description>Generates URL aliases.</description>', $output);
+        self::assertStringEndsWith("  </modules>\n</drupal_context>", $output);
+    }
+
+    public function testModuleResult(): void
+    {
+        $output = (new LlmFormatter())->format(self::makeModuleResult());
+
+        self::assertStringStartsWith("<drupal_context>\n  <module>\n    <machine_name>pathauto</machine_name>", $output);
+        self::assertStringContainsString('<composer_require>composer require drupal/pathauto</composer_require>', $output);
+        self::assertStringContainsString('<creator>dave reid</creator>', $output);
+        self::assertStringContainsString("<supported_branches>\n    <branch>8.x-1.</branch>\n  </supported_branches>", $output);
+        self::assertStringContainsString("<supported_releases>\n    <release>\n      <version>8.x-1.16</version>", $output);
+        self::assertStringContainsString('<date>' . (new \DateTimeImmutable('@1794138711'))->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format(\DateTimeInterface::ATOM) . '</date>', $output);
+        self::assertStringContainsString('<core_compatibility>^10.2 || ^11</core_compatibility>', $output);
+        self::assertStringContainsString('<security_covered>true</security_covered>', $output);
+        self::assertStringContainsString('<stable>true</stable>', $output);
+        self::assertStringContainsString("<release_types>\n        <type>Bug fixes</type>\n      </release_types>", $output);
+        self::assertStringEndsWith("  </supported_releases>\n</drupal_context>", $output);
     }
 }

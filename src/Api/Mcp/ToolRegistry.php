@@ -19,14 +19,19 @@ use mglaman\DrupalOrg\Action\MergeRequest\GetMergeRequestFilesAction;
 use mglaman\DrupalOrg\Action\MergeRequest\GetMergeRequestLogsAction;
 use mglaman\DrupalOrg\Action\MergeRequest\GetMergeRequestStatusAction;
 use mglaman\DrupalOrg\Action\MergeRequest\ListMergeRequestsAction;
+use mglaman\DrupalOrg\Action\Project\GetModuleAction;
 use mglaman\DrupalOrg\Action\Project\GetProjectContainsAction;
 use mglaman\DrupalOrg\Action\Project\GetProjectIssuesAction;
 use mglaman\DrupalOrg\Action\Project\GetProjectReleaseNotesAction;
 use mglaman\DrupalOrg\Action\Project\GetProjectReleasesAction;
+use mglaman\DrupalOrg\Action\Project\SearchModulesAction;
 use mglaman\DrupalOrg\Action\Issue\SearchIssuesAction;
 use mglaman\DrupalOrg\Client;
 use mglaman\DrupalOrg\Enum\MaintainerIssueType;
 use mglaman\DrupalOrg\Enum\MergeRequestState;
+use mglaman\DrupalOrg\Enum\ModuleDevelopmentStatus;
+use mglaman\DrupalOrg\Enum\ModuleMaintenanceStatus;
+use mglaman\DrupalOrg\Enum\ModuleSearchSort;
 use mglaman\DrupalOrg\Enum\ProjectIssueCategory;
 use mglaman\DrupalOrg\Enum\ProjectIssueType;
 use mglaman\DrupalOrg\GitLab\Client as GitLabClient;
@@ -148,6 +153,55 @@ class ToolRegistry
             throw new \RuntimeException("Project '$machineName' not found.");
         }
         return (new GetProjectContainsAction($this->gitLabClient))($project->machineName, $sha)->jsonSerialize();
+    }
+
+    /**
+     * @param string[]|null $maintenanceStatuses
+     * @param string[]|null $developmentStatuses
+     */
+    #[McpTool(annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true), name: 'project_search', description: 'Search Drupal contributed modules by keyword, using the Solr index behind core\'s Project Browser. Results are relevance-ranked keyword matches, not semantic: pass meaningful terms such as "commerce paypal", not a sentence. By default leaves out obsolete, unmaintained, security-revoked and release-less modules, and modules without a Drupal 10+ release.')]
+    public function projectSearch(
+        #[Schema(description: 'Keywords to search for.')]
+        string $keywords,
+        #[Schema(description: 'Maximum number of modules to return.', minimum: 1, maximum: 50)]
+        int $limit = SearchModulesAction::DEFAULT_LIMIT,
+        #[Schema(description: 'Sort order.', enum: ['relevance', 'usage', 'newest', 'name'])]
+        string $sort = 'relevance',
+        #[Schema(description: 'Only modules with a release for this Drupal core major version or newer; 0 for any.', minimum: 0)]
+        int $minCore = SearchModulesAction::DEFAULT_MIN_CORE,
+        #[Schema(description: 'Only modules covered by the security advisory policy.')]
+        bool $securityCovered = false,
+        #[Schema(description: 'Only these maintenance statuses: actively maintained, minimally maintained, seeking co-maintainer(s), seeking new maintainer, unsupported.', items: ['type' => 'string'])]
+        ?array $maintenanceStatuses = null,
+        #[Schema(description: 'Only these development statuses: under active development, maintenance fixes only, no further development, obsolete.', items: ['type' => 'string'])]
+        ?array $developmentStatuses = null,
+        #[Schema(description: 'Keep modules that are unsupported or seeking a new maintainer.')]
+        bool $includeUnmaintained = false,
+        #[Schema(description: 'Keep obsolete modules.')]
+        bool $includeObsolete = false,
+        #[Schema(description: 'Keep modules that have no releases.')]
+        bool $includeUnreleased = false
+    ): mixed {
+        return (new SearchModulesAction($this->client))(
+            keywords: $keywords,
+            limit: $limit,
+            sort: ModuleSearchSort::from($sort),
+            minCore: $minCore,
+            securityCovered: $securityCovered,
+            maintenanceStatuses: $maintenanceStatuses === null ? null : array_map(ModuleMaintenanceStatus::uuidFor(...), $maintenanceStatuses),
+            developmentStatuses: $developmentStatuses === null ? null : array_map(ModuleDevelopmentStatus::uuidFor(...), $developmentStatuses),
+            includeUnmaintained: $includeUnmaintained,
+            includeObsolete: $includeObsolete,
+            includeUnreleased: $includeUnreleased,
+        )->jsonSerialize();
+    }
+
+    #[McpTool(annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true), name: 'project_show', description: 'Get details of a Drupal contributed module: active installs, security coverage, maintenance and development status, supported core versions, categories, description, the newest release of each supported branch with its core compatibility, and the composer require command. Use project_get_releases for the full release list.')]
+    public function projectShow(
+        #[Schema(description: "The module machine name (e.g. 'pathauto', 'token').", pattern: '^[a-z0-9_]+$')]
+        string $machineName
+    ): mixed {
+        return (new GetModuleAction($this->client))($machineName)->jsonSerialize();
     }
 
     #[McpTool(annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true), name: 'project_get_release_notes', description: 'Get release notes for a project version.')]

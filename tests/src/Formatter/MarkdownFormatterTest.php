@@ -19,6 +19,10 @@ use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestItem;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestListResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestStatusResult;
+use mglaman\DrupalOrg\Result\Project\ModuleItem;
+use mglaman\DrupalOrg\Result\Project\ModuleReleaseItem;
+use mglaman\DrupalOrg\Result\Project\ModuleResult;
+use mglaman\DrupalOrg\Result\Project\ModuleSearchResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
 use mglaman\DrupalOrg\Result\Project\ProjectReleasesResult;
@@ -573,5 +577,113 @@ class MarkdownFormatterTest extends TestCase
             'Left [issue/drupal-3383637](https://git.drupalcode.org/issue/drupal-3383637).',
             (new MarkdownFormatter())->format(new IssueForkLeftResult('issue/drupal-3383637'))
         );
+    }
+
+    private static function makeModuleItem(): ModuleItem
+    {
+        return new ModuleItem(
+            nid: 17345,
+            machineName: 'pathauto',
+            title: 'Pathauto & <friends>',
+            composerPackage: 'drupal/pathauto',
+            activeInstalls: 381494,
+            activeInstallsByBranch: ['8.x-1.x' => 381494],
+            securityCoverage: 'covered',
+            coreMinimum: 8,
+            coreMaximum: 12,
+            hasReleases: true,
+            maintenanceStatus: 'Actively maintained',
+            developmentStatus: 'Under active development',
+            categories: ['Automation'],
+            description: 'Generates URL aliases.',
+            url: 'https://www.drupal.org/project/pathauto',
+        );
+    }
+
+    private static function makeModuleResult(): ModuleResult
+    {
+        $release = new ModuleReleaseItem(
+            version: '8.x-1.16',
+            date: 1794138711,
+            coreCompatibility: '^10.2 || ^11',
+            securityCovered: true,
+            releaseTypes: ['Bug fixes'],
+            url: 'https://www.drupal.org/project/pathauto/releases/8.x-1.16',
+        );
+        return new ModuleResult(
+            module: self::makeModuleItem(),
+            creator: 'dave reid',
+            supportedBranches: ['8.x-1.'],
+            supportedReleases: [$release],
+        );
+    }
+
+    public function testModuleSearchResult(): void
+    {
+        $result = new ModuleSearchResult(
+            query: 'url alias',
+            total: 287,
+            minCore: 0,
+            sort: 'usage',
+            modules: [self::makeModuleItem()],
+        );
+
+        $output = (new MarkdownFormatter())->format($result);
+
+        self::assertStringStartsWith("# Modules matching \"url alias\"\n\nShowing 1 of 287 matches (any core, sorted by usage).", $output);
+        self::assertStringContainsString("## Pathauto & <friends> (`pathauto`)\n\nGenerates URL aliases.", $output);
+        self::assertStringContainsString('- **Composer package:** `drupal/pathauto`', $output);
+        self::assertStringContainsString('- **Active installs:** 381,494', $output);
+        self::assertStringContainsString('- **Drupal core:** 8-12', $output);
+        self::assertStringContainsString('- **Categories:** Automation', $output);
+        self::assertStringEndsWith('- **Project page:** https://www.drupal.org/project/pathauto', $output);
+    }
+
+    public function testModuleResult(): void
+    {
+        $output = (new MarkdownFormatter())->format(self::makeModuleResult());
+
+        self::assertStringStartsWith('# Pathauto & <friends> (`pathauto`)', $output);
+        self::assertStringContainsString('- **Install:** `composer require drupal/pathauto`', $output);
+        self::assertStringContainsString('- **Supported branches:** 8.x-1.', $output);
+        self::assertStringContainsString('- **Installs by branch:** 8.x-1.x: 381,494', $output);
+        self::assertStringContainsString(
+            '| [8.x-1.16](https://www.drupal.org/project/pathauto/releases/8.x-1.16) | ' . date('Y-m-d', 1794138711) . ' | ^10.2 \|\| ^11 | covered | Bug fixes |',
+            $output
+        );
+        self::assertStringNotContainsString('## Recent releases', $output);
+    }
+
+    public function testModuleResultWithoutReleases(): void
+    {
+        $module = self::makeModuleItem();
+        $result = new ModuleResult(
+            module: new ModuleItem(
+                nid: $module->nid,
+                machineName: $module->machineName,
+                title: $module->title,
+                composerPackage: $module->composerPackage,
+                activeInstalls: null,
+                activeInstallsByBranch: [],
+                securityCoverage: null,
+                coreMinimum: null,
+                coreMaximum: null,
+                hasReleases: false,
+                maintenanceStatus: null,
+                developmentStatus: null,
+                categories: [],
+                description: '',
+                url: $module->url,
+            ),
+            creator: null,
+            supportedBranches: [],
+            supportedReleases: [],
+        );
+
+        $output = (new MarkdownFormatter())->format($result);
+
+        self::assertStringContainsString('- **Install:** no releases to install', $output);
+        self::assertStringContainsString('- **Drupal core:** unknown', $output);
+        self::assertStringEndsWith("## Supported releases\n\nNone", $output);
     }
 }

@@ -121,6 +121,8 @@ Available commands:
   project:link              Opens project page
   project:release-notes [prn] View release notes for a release
   project:releases          Lists available releases
+  project:search     [ps]  Searches contributed modules by keyword, using the Project Browser search index.
+  project:show              Displays a contributed module: usage, maintenance, core support, releases and the composer command.
  skill
   skill:install             Installs the drupalorg-cli discovery skill into .claude/skills/ in the current directory.
   skill:get                 Outputs current skill content for agent consumption. Lists available skills when no name is given.
