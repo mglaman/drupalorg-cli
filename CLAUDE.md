@@ -31,7 +31,7 @@ This CLI reads from Drupal.org and automates local merge request workflows. Its 
 | `project:clone` | | Installs a project into the current Composer site as a git checkout (`composer require --prefer-source`) |
 | `project:link` | | Opens project page in browser |
 | `project:kanban` | | Opens project kanban in browser |
-| `skill:install` | | Installs discovery stubs into `.claude/skills/` |
+| `skill:install` | | Deprecated, to be removed in the next major release: `npx skills add mglaman/drupalorg-cli` replaces it |
 | `skill:get` | | Outputs current skill content for agent consumption |
 
 ## Architecture

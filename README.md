@@ -125,7 +125,7 @@ Available commands:
   project:release-notes [prn] View release notes for a release
   project:releases          Lists available releases
  skill
-  skill:install             Installs the drupalorg-cli discovery skill into .claude/skills/ in the current directory.
+  skill:install             Deprecated: use "npx skills add mglaman/drupalorg-cli".
   skill:get                 Outputs current skill content for agent consumption. Lists available skills when no name is given.
 ````
 
@@ -164,21 +164,15 @@ drupalorg mr:list https://git.drupalcode.org/project/ai_context/-/merge_requests
 npx skills add mglaman/drupalorg-cli
 ```
 
+This installs the skill for Claude Code, Codex, Cursor, and other agents.
+
 ### Install as a Claude Code plugin
 
 ```
 /plugin install drupalorg-cli --marketplace mglaman/drupalorg-cli
 ```
 
-### Install via the CLI
-
-Run this inside your Drupal project directory:
-
-```bash
-drupalorg skill:install
-```
-
-Each method installs the same discovery stub. `drupalorg skill:install` writes it to `.claude/skills/drupalorg-cli/`. The stub tells agents to call `drupalorg skill:get` for current instructions, so skills never go stale between releases.
+Both methods install the same discovery stub. The stub tells agents to call `drupalorg skill:get` for current instructions, so skills never go stale between releases.
 
 The skills build in Drupal.org's [policy on the use of AI when contributing](https://www.drupal.org/docs/develop/issues/issue-procedures-and-etiquette/policy-on-the-use-of-ai-when-contributing-to-drupal): agents are told to read the issue thread before writing code, keep diffs minimal, pass the MR pipeline before handing off, never push to someone else's MR unannounced, and draft the required `AI-Generated: Yes (...)` disclosure for you. You remain responsible for everything you submit.
 

@@ -383,9 +383,6 @@ drupalorg maintainer:release-notes <ref1> [ref2] [--format=json|md|html]
 ### Utility commands
 
 ```bash
-# Install the drupalorg-cli agent skill into .claude/skills/drupalorg-cli/
-drupalorg skill:install
-
 # List the skills bundled with the installed CLI (name + description)
 drupalorg skill:get --format=llm
 
