@@ -7,6 +7,7 @@ use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use mglaman\DrupalOrg\Entity\ChangeRecord;
+use mglaman\DrupalOrg\Entity\ContributionRecord;
 use mglaman\DrupalOrg\Entity\IssueNode;
 use mglaman\DrupalOrg\Entity\Project;
 
@@ -113,6 +114,31 @@ final class DrupalOrg
         }
 
         return $contributors;
+    }
+
+    /**
+     * Fetch the contribution record for one issue, or null when it has none.
+     *
+     * @param string $sourceLink
+     *   The GitLab work item URL the record was created for.
+     *
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     * @throws \JsonException
+     */
+    public function getContributionRecord(string $sourceLink): ?ContributionRecord
+    {
+        $url = 'https://www.drupal.org/jsonapi/node/contribution_record?' . http_build_query([
+            'filter' => ['field_source_link.uri' => $sourceLink],
+            'include' => 'field_contributors.field_contributor_user',
+            'fields' => [
+                'node--contribution_record' => 'drupal_internal__nid,field_draft,field_contributors',
+                'paragraph--contributor' => 'field_contributor_user,field_credit_this_contributor',
+                'user--user' => 'name',
+            ],
+        ], '', '&', PHP_QUERY_RFC3986);
+        $response = $this->client->request('GET', $url, ['headers' => ['Accept' => 'application/vnd.api+json']]);
+        $document = \json_decode((string) $response->getBody(), false, 512, JSON_THROW_ON_ERROR);
+        return $document instanceof \stdClass ? ContributionRecord::fromJsonApi($document) : null;
     }
 
     /**

@@ -11,6 +11,7 @@ use GuzzleHttp\Psr7\Response;
 use mglaman\DrupalOrg\Client;
 use mglaman\DrupalOrg\DrupalOrg;
 use mglaman\DrupalOrg\Entity\IssueNode;
+use mglaman\DrupalOrg\Tests\Entity\ContributionRecordFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
@@ -89,6 +90,31 @@ class DrupalOrgTest extends TestCase
     {
         parse_str($this->sentRequest($index)->getUri()->getQuery(), $query);
         return $query;
+    }
+
+    public function testContributionRecordIsRequestedBySourceLink(): void
+    {
+        $drupalOrg = $this->drupalOrg(new Response(200, ['Content-Type' => 'application/vnd.api+json'], ContributionRecordFixture::json()));
+
+        $record = $drupalOrg->getContributionRecord('https://git.drupalcode.org/project/tool/-/work_items/3583122');
+
+        self::assertSame(['f0ns', 'kristen pol'], $record?->creditedNames());
+        self::assertSame('www.drupal.org', $this->sentRequest(0)->getUri()->getHost());
+        self::assertSame('/jsonapi/node/contribution_record', $this->sentRequest(0)->getUri()->getPath());
+        $query = $this->sentQuery(0);
+        self::assertSame(
+            ['field_source_link.uri' => 'https://git.drupalcode.org/project/tool/-/work_items/3583122'],
+            $query['filter'] ?? null,
+        );
+        self::assertSame('field_contributors.field_contributor_user', $query['include'] ?? null);
+        self::assertSame('name', $query['fields']['user--user'] ?? null);
+    }
+
+    public function testContributionRecordIsNullWhenDrupalOrgHasNone(): void
+    {
+        $drupalOrg = $this->drupalOrg(self::json(['data' => []]));
+
+        self::assertNull($drupalOrg->getContributionRecord('https://git.drupalcode.org/project/tool/-/work_items/1'));
     }
 
     public function testContributorsSendOneJsonApiRequestPerSourceLink(): void
