@@ -120,7 +120,8 @@ final class DrupalOrg
      * Fetch the contribution record for one issue, or null when it has none.
      *
      * @param string $sourceLink
-     *   The GitLab work item URL the record was created for.
+     *   The issue the record was created for: a GitLab work item URL, or a
+     *   Drupal.org node URL for an issue created in a Drupal.org issue queue.
      *
      * @throws \GuzzleHttp\Exception\GuzzleException
      * @throws \JsonException
