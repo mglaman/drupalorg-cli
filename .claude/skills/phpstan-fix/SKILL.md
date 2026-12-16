@@ -1,6 +1,8 @@
 ---
 name: phpstan-fix
 description: Run PHPStan and fix all reported errors in src/
+metadata:
+  internal: true
 ---
 
 Run `vendor/bin/phpstan analyse src --error-format=raw`, then fix every reported

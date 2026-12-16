@@ -14,11 +14,17 @@ class Install extends Command
     {
         $this
             ->setName('skill:install')
-            ->setDescription('Installs the drupalorg-cli discovery skill into .claude/skills/ in the current directory.');
+            ->setDescription('Deprecated: use "npx skills add mglaman/drupalorg-cli". Installs the drupalorg-cli discovery skill into .claude/skills/ in the current directory.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $this->stdErr->writeln(
+            '<comment>skill:install is deprecated and will be removed in the next major release. '
+            . 'Run "npx skills add mglaman/drupalorg-cli" instead: it installs the same skill for '
+            . 'Claude Code, Codex, Cursor, and other agents.</comment>'
+        );
+
         $srcFile = __DIR__ . '/../../../../skills/drupalorg-cli/SKILL.md';
         $cwd = (string) getcwd();
         $destDir = $cwd . DIRECTORY_SEPARATOR . '.claude' . DIRECTORY_SEPARATOR . 'skills' . DIRECTORY_SEPARATOR . 'drupalorg-cli';
