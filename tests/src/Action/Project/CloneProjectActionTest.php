@@ -26,6 +26,11 @@ class CloneProjectActionTest extends TestCase
      */
     private array $commands = [];
 
+    /**
+     * What a Composer plugin or PHP notice prints before `show --path` output.
+     */
+    private string $showNoise = '';
+
     protected function setUp(): void
     {
         $this->siteDirectory = sys_get_temp_dir() . '/drupalorg-cli-site ' . uniqid();
@@ -56,7 +61,7 @@ class CloneProjectActionTest extends TestCase
             if ($arguments[0] === 'show') {
                 $installed = is_dir($this->modulePath);
                 $process->method('isSuccessful')->willReturn($installed);
-                $process->method('getOutput')->willReturn($installed ? "drupal/token {$this->modulePath}\n" : '');
+                $process->method('getOutput')->willReturn($installed ? "{$this->showNoise}drupal/token {$this->modulePath}\n" : '');
                 return $process;
             }
             if ($installSucceeds) {
@@ -107,6 +112,17 @@ class CloneProjectActionTest extends TestCase
 
         self::assertSame(ProjectCloneOutcome::AlreadyCloned, $result->outcome);
         self::assertSame([['show', 'drupal/token', '--path']], $this->commands);
+    }
+
+    public function testPathIsReadPastOtherComposerOutput(): void
+    {
+        $this->cloneModule();
+        $this->showNoise = "Deprecated: Creation of dynamic property in vendor/plugin/Plugin.php on line 12\n";
+
+        $result = ($this->action(static fn() => self::fail('Composer should not install anything.')))('token', $this->siteDirectory);
+
+        self::assertSame(ProjectCloneOutcome::AlreadyCloned, $result->outcome);
+        self::assertSame($this->modulePath, $result->path);
     }
 
     public function testDownloadedCopyIsRefusedWithoutReinstall(): void

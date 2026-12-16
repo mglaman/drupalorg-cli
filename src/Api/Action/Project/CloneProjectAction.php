@@ -86,9 +86,18 @@ class CloneProjectAction implements ActionInterface
         if (!$process->isSuccessful()) {
             return null;
         }
-        // Composer prints "<package> <path>"; the path can contain spaces.
-        $path = substr(trim($process->getOutput()), strlen($packageName) + 1);
-        return $path === '' ? null : $path;
+        // Composer prints "<package> <path>", and the path can contain spaces.
+        // A plugin or a PHP notice can print lines before it.
+        $prefix = $packageName . ' ';
+        $lines = explode("\n", trim($process->getOutput()));
+        foreach (array_reverse($lines) as $line) {
+            $line = rtrim($line, "\r");
+            if (str_starts_with($line, $prefix)) {
+                $path = trim(substr($line, strlen($prefix)));
+                return $path === '' ? null : $path;
+            }
+        }
+        return null;
     }
 
     /**
