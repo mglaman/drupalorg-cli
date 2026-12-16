@@ -10,12 +10,15 @@ use GuzzleHttp\Psr7\Response;
 use mglaman\DrupalOrg\Action\GitLab\CloseWorkItemAction;
 use mglaman\DrupalOrg\Client;
 use mglaman\DrupalOrg\GitLab\Client as GitLabClient;
+use mglaman\DrupalOrg\GitLab\ErrorMessage;
 use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(CloseWorkItemAction::class)]
 #[CoversClass(WorkItemClosedResult::class)]
+#[CoversClass(ErrorMessage::class)]
 class CloseWorkItemActionTest extends TestCase
 {
     private static function workItem(string $state): \stdClass
@@ -54,18 +57,75 @@ class CloseWorkItemActionTest extends TestCase
         self::assertTrue($result->alreadyClosed);
     }
 
-    public function testExplainsAFailedClose(): void
+    /**
+     * @return iterable<string, array{int, string, string}>
+     */
+    public static function refusedCloses(): iterable
+    {
+        yield 'no token' => [
+            401,
+            '{"message":"401 Unauthorized"}',
+            'GitLab needs a valid token to close project/tool#3583118. Set DRUPALORG_GITLAB_TOKEN',
+        ];
+        yield 'token without the api scope' => [
+            403,
+            '{"error":"insufficient_scope","error_description":"The request requires higher privileges than provided by the access token."}',
+            'GitLab refused to close project/tool#3583118: your token needs the "api" scope. insufficient_scope: The request requires',
+        ];
+        yield 'account without access' => [
+            403,
+            '{"message":"403 Forbidden"}',
+            'GitLab refused to close project/tool#3583118: your account cannot close work items in project/tool. 403 Forbidden',
+        ];
+        yield 'other error' => [
+            422,
+            '{"message":"Unprocessable"}',
+            'Failed to close project/tool#3583118: Unprocessable',
+        ];
+    }
+
+    #[DataProvider('refusedCloses')]
+    public function testExplainsARefusedClose(int $status, string $body, string $message): void
     {
         $gitLabClient = $this->createMock(GitLabClient::class);
         $gitLabClient->method('getIssue')->willReturn(self::workItem('opened'));
-        $gitLabClient->method('closeIssue')->willThrowException(new ClientException(
-            '403 Forbidden',
-            new Request('PUT', 'projects/project%2Ftool/issues/3583118'),
-            new Response(403)
-        ));
+        $gitLabClient->method('closeIssue')->willThrowException(self::clientException('PUT', $status, $body));
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Failed to close project/tool#3583118: 403 Forbidden.');
+        $this->expectExceptionCode($status);
+        $this->expectExceptionMessage($message);
         (new CloseWorkItemAction($this->createMock(Client::class), $gitLabClient))('tool#3583118');
+    }
+
+    public function testPointsAMissingWorkItemAtDrupalOrg(): void
+    {
+        $gitLabClient = $this->createMock(GitLabClient::class);
+        $gitLabClient->method('getIssue')->willThrowException(self::clientException('GET', 404, '{"message":"404 Not found"}'));
+        $gitLabClient->expects(self::never())->method('closeIssue');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage(
+            'GitLab has no work item project/tool#3583118. If this project still uses a Drupal.org issue queue, change the status on Drupal.org instead.'
+        );
+        (new CloseWorkItemAction($this->createMock(Client::class), $gitLabClient))('tool#3583118');
+    }
+
+    public function testExplainsAFailureWithoutAResponse(): void
+    {
+        $gitLabClient = $this->createMock(GitLabClient::class);
+        $gitLabClient->method('getIssue')->willThrowException(new \RuntimeException('Connection refused'));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Failed to close project/tool#3583118: Connection refused');
+        (new CloseWorkItemAction($this->createMock(Client::class), $gitLabClient))('tool#3583118');
+    }
+
+    private static function clientException(string $method, int $status, string $body): ClientException
+    {
+        return new ClientException(
+            "{$status} error",
+            new Request($method, 'projects/project%2Ftool/issues/3583118'),
+            new Response($status, ['Content-Type' => 'application/json'], $body)
+        );
     }
 }
