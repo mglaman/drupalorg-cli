@@ -2,6 +2,8 @@
 name: pr-check
 description: Run the full local CI suite before opening a PR
 disable-model-invocation: true
+metadata:
+  internal: true
 ---
 
 Run the following checks in order, stopping and reporting on the first failure:
