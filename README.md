@@ -92,6 +92,8 @@ Available commands:
   issue:apply               Applies the latest patch from an issue.
   issue:branch              Creates a branch for the issue.
   issue:checkout            Check out a branch from the GitLab issue fork.
+  issue:commit-message      Prints the suggested commit message for a work item, crediting the people on its contribution record.
+  issue:credits             Lists the contributors on an issue's contribution record and who is credited.
   issue:forks               List the issue forks you are a member of, with the status of each issue.
   issue:get-fork            Show the GitLab issue fork URLs and branches.
   issue:interdiff           Generate an interdiff for the issue from committed local changes.

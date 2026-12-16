@@ -14,6 +14,10 @@ use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Entity\ContributionRecord;
+use mglaman\DrupalOrg\Entity\IssueContributor;
+use mglaman\DrupalOrg\Result\Issue\CommitMessageResult;
+use mglaman\DrupalOrg\Result\Issue\IssueCreditsResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
@@ -547,6 +551,24 @@ class LlmFormatterTest extends TestCase
             '<url>https://git.drupalcode.org/project/tool/-/work_items/3583107#note_3625786</url>',
             $output,
         );
+    }
+
+    public function testIssueCreditsResult(): void
+    {
+        $output = (new LlmFormatter())->format(new IssueCreditsResult('project/tool', 3583122, new ContributionRecord(11507727, true, [new IssueContributor('kristen pol', true), new IssueContributor('vidit.anjaria', false)])));
+
+        self::assertStringContainsString('<record_url>https://new.drupal.org/node/11507727</record_url>', $output);
+        self::assertStringContainsString('<draft>yes</draft>', $output);
+        self::assertStringContainsString('<contributor credited="yes">kristen pol</contributor>', $output);
+        self::assertStringContainsString('<contributor credited="no">vidit.anjaria</contributor>', $output);
+    }
+
+    public function testCommitMessageResult(): void
+    {
+        $output = (new LlmFormatter())->format(new CommitMessageResult('fix', 3583122, 'Tags & <labels>', ['kristen pol'], true, 'https://new.drupal.org/node/11507727'));
+
+        self::assertStringContainsString("<commit_message>\nfix: #3583122 Tags &amp; &lt;labels&gt;\n\nBy: kristen pol\n  </commit_message>", $output);
+        self::assertStringContainsString('<draft>yes</draft>', $output);
     }
 
     public function testWorkItemClosedResult(): void

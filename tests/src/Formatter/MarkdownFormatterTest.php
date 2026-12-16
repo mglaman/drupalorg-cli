@@ -14,6 +14,10 @@ use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Entity\ContributionRecord;
+use mglaman\DrupalOrg\Entity\IssueContributor;
+use mglaman\DrupalOrg\Result\Issue\CommitMessageResult;
+use mglaman\DrupalOrg\Result\Issue\IssueCreditsResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
@@ -532,6 +536,23 @@ class MarkdownFormatterTest extends TestCase
             'Posted [note #3625786](https://git.drupalcode.org/project/tool/-/work_items/3583107#note_3625786) on project/tool#3583107.',
             $output,
         );
+    }
+
+    public function testIssueCreditsResult(): void
+    {
+        $output = (new MarkdownFormatter())->format(new IssueCreditsResult('project/tool', 3583122, new ContributionRecord(11507727, true, [new IssueContributor('kristen pol', true), new IssueContributor('vidit.anjaria', false)])));
+
+        self::assertStringContainsString('**Draft:** credit is not saved yet.', $output);
+        self::assertStringContainsString("- [x] kristen pol\n- [ ] vidit.anjaria", $output);
+        self::assertStringContainsString('[Contribution record](https://new.drupal.org/node/11507727)', $output);
+    }
+
+    public function testCommitMessageResult(): void
+    {
+        $output = (new MarkdownFormatter())->format(new CommitMessageResult('fix', 3583122, 'Tags & <labels>', ['kristen pol'], true, 'https://new.drupal.org/node/11507727'));
+
+        self::assertStringStartsWith("```\nfix: #3583122 Tags & <labels>\n\nBy: kristen pol\n```", $output);
+        self::assertStringContainsString('**Draft:** credit is not saved yet, so it can still change.', $output);
     }
 
     public function testWorkItemClosedResult(): void

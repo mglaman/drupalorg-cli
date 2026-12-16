@@ -13,6 +13,8 @@ use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Result\Issue\CommitMessageResult;
+use mglaman\DrupalOrg\Result\Issue\IssueCreditsResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
@@ -481,6 +483,31 @@ class MarkdownFormatter extends AbstractFormatter
             $result->issueIid,
             $result->workItemUrl(),
         );
+    }
+
+    protected function formatIssueCredits(IssueCreditsResult $result): string
+    {
+        $lines = [sprintf('# Credit for %s#%d', $result->projectPath, $result->issueIid), ''];
+        if ($result->record->draft) {
+            $lines[] = sprintf('**Draft:** credit is not saved yet. Save it on the [contribution record](%s).', $result->record->url());
+            $lines[] = '';
+        }
+        foreach ($result->record->contributors as $contributor) {
+            $lines[] = sprintf('- [%s] %s', $contributor->credited ? 'x' : ' ', $contributor->name);
+        }
+        $lines[] = '';
+        $lines[] = sprintf('[Contribution record](%s)', $result->record->url());
+        return implode("\n", $lines);
+    }
+
+    protected function formatCommitMessage(CommitMessageResult $result): string
+    {
+        $lines = ['```', rtrim($result->message()), '```'];
+        if ($result->draft) {
+            $lines[] = '';
+            $lines[] = sprintf('**Draft:** credit is not saved yet, so it can still change. Save it on the [contribution record](%s).', $result->recordUrl);
+        }
+        return implode("\n", $lines);
     }
 
     protected function formatSkillList(SkillListResult $result): string

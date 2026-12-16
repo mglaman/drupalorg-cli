@@ -74,8 +74,8 @@ Commands that fetch data accept `--format` / `-f`:
 |--------|-------------|---------|
 | `text` | Human-readable plain text (default) | All commands |
 | `json` | Machine-readable JSON | Most commands |
-| `md`   | Markdown suitable for display or copy-paste | `issue:show`, `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show`, `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
-| `llm`  | Structured XML optimised for agent consumption | `issue:show` (add `--with-comments` to include comment thread), `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show` (add `--with-comments` for review notes), `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
+| `md`   | Markdown suitable for display or copy-paste | `issue:show`, `issue:credits`, `issue:commit-message`, `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show`, `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
+| `llm`  | Structured XML optimised for agent consumption | `issue:show` (add `--with-comments` to include comment thread), `issue:credits`, `issue:commit-message`, `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show` (add `--with-comments` for review notes), `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
 
 **Agents should always pass `--format=llm`** to get rich, structured output
 with clearly labelled fields, contributor lists, and change records.
@@ -305,6 +305,28 @@ drupalorg issue:close 'tool#3583118'
 Authentication requires a GitLab token. The CLI reads `DRUPALORG_GITLAB_TOKEN` and
 falls back to `glab config get token --host git.drupalcode.org` when that env var is
 unset.
+
+Read credit and build the commit message before merging an MR. Both read the issue's
+Drupal.org contribution record, which needs no login. `issue:credits` also works for
+issues in a Drupal.org issue queue. `issue:commit-message` needs a GitLab work item,
+because it takes the title and `category::` label from the work item.
+
+```bash
+# List everyone on the contribution record, whether each is credited, and the record URL.
+# A draft record warns on stderr: credit isn't saved yet, so a maintainer can still change it.
+drupalorg issue:credits 'tool#3583122' --format=llm
+
+# Print the suggested commit message on stdout:
+#   fix: #3583122 <work item title>
+#
+#   By: <drupal.org username>   (one line per credited contributor)
+# --type defaults from the category:: label: bug -> fix, feature -> feat, task -> task.
+# Pass --type when the work item has another category or none.
+# A draft record still prints the message and warns on stderr.
+# Exits 1 when nobody is credited yet.
+drupalorg issue:commit-message 'tool#3583122'
+drupalorg issue:commit-message 'tool#3583122' --type=feat | git commit -F -
+```
 
 ### Project commands
 
