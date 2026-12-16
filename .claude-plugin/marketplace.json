@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "drupalorg-cli",
+  "description": "Drupal.org issue, merge request, and release workflows for AI agents",
+  "owner": {
+    "name": "Matt Glaman"
+  },
+  "plugins": [
+    {
+      "name": "drupalorg-cli",
+      "description": "Works with Drupal.org issues, GitLab work items, issue forks, merge requests, and releases through the drupalorg CLI",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/drupalorg-cli"],
+      "category": "development"
+    }
+  ]
+}
