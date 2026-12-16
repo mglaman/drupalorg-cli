@@ -45,7 +45,7 @@ class CloneProjectAction implements ActionInterface
         $packageName = 'drupal/' . $machineName;
         $path = $this->installedPath($packageName, $siteDirectory);
 
-        if ($path !== null && is_dir($path . '/.git')) {
+        if ($path !== null && self::isGitCheckout($path)) {
             return new ProjectCloneResult($packageName, $path, ProjectCloneOutcome::AlreadyCloned);
         }
 
@@ -62,7 +62,7 @@ class CloneProjectAction implements ActionInterface
         $this->composer([$path === null ? 'require' : 'reinstall', $packageName, '--prefer-source'], $siteDirectory);
 
         $installedPath = $this->installedPath($packageName, $siteDirectory);
-        if ($installedPath === null || !is_dir($installedPath . '/.git')) {
+        if ($installedPath === null || !self::isGitCheckout($installedPath)) {
             throw new \RuntimeException(sprintf(
                 'Composer installed %s, but not as a git checkout%s. A Composer plugin may have removed the .git directory.',
                 $packageName,
@@ -89,6 +89,14 @@ class CloneProjectAction implements ActionInterface
         // Composer prints "<package> <path>"; the path can contain spaces.
         $path = substr(trim($process->getOutput()), strlen($packageName) + 1);
         return $path === '' ? null : $path;
+    }
+
+    /**
+     * In a git worktree or submodule, .git is a file instead of a directory.
+     */
+    private static function isGitCheckout(string $path): bool
+    {
+        return file_exists($path . '/.git');
     }
 
     /**

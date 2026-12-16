@@ -98,6 +98,17 @@ class CloneProjectActionTest extends TestCase
         self::assertSame([['show', 'drupal/token', '--path']], $this->commands);
     }
 
+    public function testWorktreeCheckoutIsLeftAlone(): void
+    {
+        mkdir($this->modulePath, 0777, true);
+        file_put_contents($this->modulePath . '/.git', "gitdir: /elsewhere/.git/worktrees/token\n");
+
+        $result = ($this->action(static fn() => self::fail('Composer should not install anything.')))('token', $this->siteDirectory, true);
+
+        self::assertSame(ProjectCloneOutcome::AlreadyCloned, $result->outcome);
+        self::assertSame([['show', 'drupal/token', '--path']], $this->commands);
+    }
+
     public function testDownloadedCopyIsRefusedWithoutReinstall(): void
     {
         $this->downloadModule();
