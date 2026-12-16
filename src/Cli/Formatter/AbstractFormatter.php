@@ -12,6 +12,8 @@ use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Result\Issue\CommitMessageResult;
+use mglaman\DrupalOrg\Result\Issue\IssueCreditsResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
@@ -56,6 +58,8 @@ abstract class AbstractFormatter implements FormatterInterface
             $result instanceof IssueTemplateResult => $this->formatIssueTemplate($result),
             $result instanceof WorkItemLinkResult => $this->formatWorkItemLink($result),
             $result instanceof WorkItemClosedResult => $this->formatWorkItemClosed($result),
+            $result instanceof IssueCreditsResult => $this->formatIssueCredits($result),
+            $result instanceof CommitMessageResult => $this->formatCommitMessage($result),
             $result instanceof SkillListResult => $this->formatSkillList($result),
             default => throw new \InvalidArgumentException(
                 sprintf('Unsupported result type: %s', get_class($result))
@@ -86,5 +90,7 @@ abstract class AbstractFormatter implements FormatterInterface
     abstract protected function formatIssueTemplate(IssueTemplateResult $result): string;
     abstract protected function formatWorkItemLink(WorkItemLinkResult $result): string;
     abstract protected function formatWorkItemClosed(WorkItemClosedResult $result): string;
+    abstract protected function formatIssueCredits(IssueCreditsResult $result): string;
+    abstract protected function formatCommitMessage(CommitMessageResult $result): string;
     abstract protected function formatSkillList(SkillListResult $result): string;
 }

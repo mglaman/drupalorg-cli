@@ -13,6 +13,8 @@ use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Result\Issue\CommitMessageResult;
+use mglaman\DrupalOrg\Result\Issue\IssueCreditsResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
@@ -659,6 +661,48 @@ XML;
   <issue_iid>{$result->issueIid}</issue_iid>
   <url>{$url}</url>
   <already_closed>{$alreadyClosed}</already_closed>
+</drupal_context>
+XML;
+    }
+
+    protected function formatIssueCredits(IssueCreditsResult $result): string
+    {
+        $projectPath = $this->xmlEscape($result->projectPath);
+        $recordUrl = $this->xmlEscape($result->record->url());
+        $draft = $result->record->draft ? 'yes' : 'no';
+        $contributors = '';
+        foreach ($result->record->contributors as $contributor) {
+            $name = $this->xmlEscape($contributor->name);
+            $credited = $contributor->credited ? 'yes' : 'no';
+            $contributors .= "    <contributor credited=\"{$credited}\">{$name}</contributor>\n";
+        }
+
+        return <<<XML
+<drupal_context>
+  <project_path>{$projectPath}</project_path>
+  <issue_iid>{$result->issueIid}</issue_iid>
+  <record_url>{$recordUrl}</record_url>
+  <draft>{$draft}</draft>
+  <contributors>
+{$contributors}  </contributors>
+</drupal_context>
+XML;
+    }
+
+    protected function formatCommitMessage(CommitMessageResult $result): string
+    {
+        $message = $this->xmlEscape(rtrim($result->message()));
+        $recordUrl = $this->xmlEscape($result->recordUrl);
+        $draft = $result->draft ? 'yes' : 'no';
+
+        return <<<XML
+<drupal_context>
+  <issue_iid>{$result->issueIid}</issue_iid>
+  <commit_message>
+{$message}
+  </commit_message>
+  <draft>{$draft}</draft>
+  <record_url>{$recordUrl}</record_url>
 </drupal_context>
 XML;
     }

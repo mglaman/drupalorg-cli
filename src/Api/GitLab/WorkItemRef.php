@@ -34,6 +34,11 @@ class WorkItemRef
         return basename($this->projectPath);
     }
 
+    public function workItemUrl(): string
+    {
+        return sprintf('https://git.drupalcode.org/%s/-/work_items/%d', $this->projectPath, $this->issueId);
+    }
+
     public static function tryParse(string $input): ?self
     {
         $input = trim($input);

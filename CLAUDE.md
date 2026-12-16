@@ -19,6 +19,8 @@ This CLI reads from Drupal.org and automates local merge request workflows. Its 
 | `issue:forks` | | Lists the issue forks you're a member of, with each issue's status; `--leave` leaves those matching `--status` |
 | `issue:leave-fork` | | Removes your membership from one issue fork |
 | `issue:show` | | Displays issue details |
+| `issue:credits` | | Lists an issue's contribution record: each contributor, whether they're credited, and whether the record is a draft |
+| `issue:commit-message` | | Prints the suggested commit message for a work item from its title and credited contributors |
 | `maintainer:issues` | `mi` | Lists issues for a user |
 | `maintainer:release-notes` | `rn`, `mrn` | Generates release notes from git log |
 | `project:issues` | `pi` | Lists issues for a project |
