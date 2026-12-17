@@ -91,6 +91,8 @@ class SearchModulesActionTest extends TestCase
 
         self::assertSame('url alias', $result->query);
         self::assertSame(287, $result->total);
+        self::assertFalse($result->includeUnreleased);
+        self::assertFalse($result->totalCountsShownModules());
         self::assertSame(10, $result->minCore);
         self::assertSame('relevance', $result->sort);
         self::assertSame(['pathauto'], array_map(static fn(ModuleItem $module) => $module->machineName, $result->modules));
@@ -146,6 +148,8 @@ class SearchModulesActionTest extends TestCase
         $action = new SearchModulesAction($this->client(self::indexPage()));
         $result = $action('path', limit: 2, includeUnreleased: true);
 
+        // Nothing was dropped, so the index total counts what is shown.
+        self::assertTrue($result->totalCountsShownModules());
         $pathauto = $result->modules[0];
         self::assertSame(17345, $pathauto->nid);
         self::assertSame('Pathauto', $pathauto->title);
@@ -184,6 +188,7 @@ class SearchModulesActionTest extends TestCase
 
         self::assertSame('path', $decoded['query']);
         self::assertSame(287, $decoded['total']);
+        self::assertFalse($decoded['include_unreleased']);
         self::assertSame('pathauto', $decoded['modules'][0]['machine_name']);
         self::assertSame('8-12', $decoded['modules'][0]['core_range']);
         self::assertSame(['Automation', 'Search engine optimization (SEO)'], $decoded['modules'][0]['categories']);

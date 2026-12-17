@@ -184,6 +184,7 @@ class SearchModulesAction implements ActionInterface
             total: $total,
             minCore: $minCore,
             sort: $sort->value,
+            includeUnreleased: $includeUnreleased,
             modules: array_slice($modules, 0, $limit),
         );
     }

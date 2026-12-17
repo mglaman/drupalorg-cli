@@ -635,6 +635,7 @@ class LlmFormatterTest extends TestCase
             total: 287,
             minCore: 10,
             sort: 'relevance',
+            includeUnreleased: true,
             modules: [self::makeModuleItem()],
         );
 
@@ -642,8 +643,7 @@ class LlmFormatterTest extends TestCase
 
         self::assertStringStartsWith('<drupal_context>', $output);
         self::assertStringContainsString('<query>url &amp; alias</query>', $output);
-        self::assertStringContainsString('<total>287</total>', $output);
-        self::assertStringContainsString('<shown>1</shown>', $output);
+        self::assertStringContainsString("<total>287</total>\n  <shown>1</shown>\n  <include_unreleased>true</include_unreleased>", $output);
         self::assertStringContainsString('<min_core>10</min_core>', $output);
         self::assertStringContainsString("<modules>\n    <module>\n      <machine_name>pathauto</machine_name>", $output);
         self::assertStringContainsString('<title>Pathauto &amp; &lt;friends&gt;</title>', $output);
@@ -653,6 +653,23 @@ class LlmFormatterTest extends TestCase
         self::assertStringContainsString("<categories>\n        <category>Automation</category>\n      </categories>", $output);
         self::assertStringContainsString('<description>Generates URL aliases.</description>', $output);
         self::assertStringEndsWith("  </modules>\n</drupal_context>", $output);
+    }
+
+    public function testModuleSearchResultLeavesOutTotalThatCountsUnreleasedModules(): void
+    {
+        $result = new ModuleSearchResult(
+            query: 'url alias',
+            total: 287,
+            minCore: 10,
+            sort: 'relevance',
+            includeUnreleased: false,
+            modules: [self::makeModuleItem()],
+        );
+
+        $output = (new LlmFormatter())->format($result);
+
+        self::assertStringNotContainsString('<total>', $output);
+        self::assertStringContainsString("<query>url alias</query>\n  <shown>1</shown>\n  <include_unreleased>false</include_unreleased>", $output);
     }
 
     public function testModuleResult(): void

@@ -625,6 +625,7 @@ class MarkdownFormatterTest extends TestCase
             total: 287,
             minCore: 0,
             sort: 'usage',
+            includeUnreleased: true,
             modules: [self::makeModuleItem()],
         );
 
@@ -637,6 +638,23 @@ class MarkdownFormatterTest extends TestCase
         self::assertStringContainsString('- **Drupal core:** 8-12', $output);
         self::assertStringContainsString('- **Categories:** Automation', $output);
         self::assertStringEndsWith('- **Project page:** https://www.drupal.org/project/pathauto', $output);
+    }
+
+    public function testModuleSearchResultLeavesOutTotalThatCountsUnreleasedModules(): void
+    {
+        $result = new ModuleSearchResult(
+            query: 'url alias',
+            total: 287,
+            minCore: 10,
+            sort: 'relevance',
+            includeUnreleased: false,
+            modules: [self::makeModuleItem()],
+        );
+
+        $output = (new MarkdownFormatter())->format($result);
+
+        self::assertStringStartsWith("# Modules matching \"url alias\"\n\nShowing 1 matches (Drupal 10+, with releases, sorted by relevance).", $output);
+        self::assertStringNotContainsString('287', $output);
     }
 
     public function testModuleResult(): void

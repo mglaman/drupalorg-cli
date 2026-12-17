@@ -145,7 +145,7 @@ class ToolRegistryTest extends TestCase
         $registry = new ToolRegistry(new Client(false, $stack), $this->createMock(GitLabClient::class));
         $result = $registry->projectSearch('seo', maintenanceStatuses: ['Actively maintained'], developmentStatuses: ['obsolete']);
 
-        self::assertSame(['query' => 'seo', 'total' => 0, 'min_core' => 10, 'sort' => 'relevance', 'modules' => []], json_decode((string) json_encode($result), true));
+        self::assertSame(['query' => 'seo', 'total' => 0, 'min_core' => 10, 'sort' => 'relevance', 'include_unreleased' => false, 'modules' => []], json_decode((string) json_encode($result), true));
         parse_str($history[0]['request']->getUri()->getQuery(), $query);
         self::assertSame(['089406ad-304d-4737-80d1-2f08527ae49e'], $query['filter']['maintenance_status_uuid']['value']);
         self::assertSame(['f42e375f-de53-40fc-ad5e-25c422b05fa7'], $query['filter']['development_status_uuid']['value']);

@@ -146,7 +146,9 @@ class MarkdownFormatter extends AbstractFormatter
         $lines = [];
         $lines[] = "# Modules matching \"{$result->query}\"";
         $lines[] = '';
-        $lines[] = sprintf('Showing %d of %d matches (%s, sorted by %s).', count($result->modules), $result->total, $core, $result->sort);
+        $lines[] = $result->totalCountsShownModules()
+            ? sprintf('Showing %d of %d matches (%s, sorted by %s).', count($result->modules), $result->total, $core, $result->sort)
+            : sprintf('Showing %d matches (%s, with releases, sorted by %s).', count($result->modules), $core, $result->sort);
         foreach ($result->modules as $module) {
             $lines[] = '';
             $lines = [...$lines, ...$this->moduleLines($module, '##')];

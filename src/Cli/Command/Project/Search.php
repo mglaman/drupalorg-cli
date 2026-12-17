@@ -139,14 +139,24 @@ class Search extends Command
         }
 
         $core = $result->minCore === 0 ? 'any core' : "Drupal {$result->minCore}+";
-        $this->stdOut->writeln(sprintf(
-            'Showing <info>%d</info> of %d matches for <comment>%s</comment> (%s, sorted by %s)',
-            count($result->modules),
-            $result->total,
-            OutputFormatter::escape($result->query),
-            $core,
-            $result->sort
-        ));
+        if ($result->totalCountsShownModules()) {
+            $this->stdOut->writeln(sprintf(
+                'Showing <info>%d</info> of %d matches for <comment>%s</comment> (%s, sorted by %s)',
+                count($result->modules),
+                $result->total,
+                OutputFormatter::escape($result->query),
+                $core,
+                $result->sort
+            ));
+        } else {
+            $this->stdOut->writeln(sprintf(
+                'Showing <info>%d</info> matches for <comment>%s</comment> (%s, with releases, sorted by %s)',
+                count($result->modules),
+                OutputFormatter::escape($result->query),
+                $core,
+                $result->sort
+            ));
+        }
         if ($result->modules === []) {
             $this->stdOut->writeln('No modules matched. Try other keywords, or loosen the filters with the --include-* options.');
             return 0;

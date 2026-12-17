@@ -193,6 +193,8 @@ XML;
         $query = $this->xmlEscape($result->query);
         $sort = $this->xmlEscape($result->sort);
         $count = count($result->modules);
+        $totalXml = $result->totalCountsShownModules() ? "  <total>{$result->total}</total>\n" : '';
+        $includeUnreleased = $result->includeUnreleased ? 'true' : 'false';
         $modulesXml = '';
         foreach ($result->modules as $module) {
             $modulesXml .= $this->moduleXml($module, '    ');
@@ -201,8 +203,8 @@ XML;
         return <<<XML
 <drupal_context>
   <query>{$query}</query>
-  <total>{$result->total}</total>
-  <shown>{$count}</shown>
+{$totalXml}  <shown>{$count}</shown>
+  <include_unreleased>{$includeUnreleased}</include_unreleased>
   <min_core>{$result->minCore}</min_core>
   <sort>{$sort}</sort>
   <modules>
