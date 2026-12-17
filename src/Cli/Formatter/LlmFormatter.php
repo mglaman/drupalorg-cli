@@ -24,6 +24,10 @@ use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestListResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestStatusResult;
 use mglaman\DrupalOrg\Result\Issue\IssueSearchResult;
+use mglaman\DrupalOrg\Result\Project\ModuleItem;
+use mglaman\DrupalOrg\Result\Project\ModuleReleaseItem;
+use mglaman\DrupalOrg\Result\Project\ModuleResult;
+use mglaman\DrupalOrg\Result\Project\ModuleSearchResult;
 use mglaman\DrupalOrg\Result\Project\ProjectCloneResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
@@ -206,6 +210,118 @@ XML;
 {$tagsXml}  </tags>
 </drupal_context>
 XML;
+    }
+
+    protected function formatModuleSearch(ModuleSearchResult $result): string
+    {
+        $query = $this->xmlEscape($result->query);
+        $sort = $this->xmlEscape($result->sort);
+        $count = count($result->modules);
+        $totalXml = $result->totalCountsShownModules() ? "  <total>{$result->total}</total>\n" : '';
+        $includeUnreleased = $result->includeUnreleased ? 'true' : 'false';
+        $modulesXml = '';
+        foreach ($result->modules as $module) {
+            $modulesXml .= $this->moduleXml($module, '    ');
+        }
+
+        return <<<XML
+<drupal_context>
+  <query>{$query}</query>
+{$totalXml}  <shown>{$count}</shown>
+  <include_unreleased>{$includeUnreleased}</include_unreleased>
+  <min_core>{$result->minCore}</min_core>
+  <sort>{$sort}</sort>
+  <modules>
+{$modulesXml}  </modules>
+</drupal_context>
+XML;
+    }
+
+    protected function formatModule(ModuleResult $result): string
+    {
+        $moduleXml = $this->moduleXml($result->module, '  ');
+        $composerRequire = $this->xmlEscape($result->composerRequire() ?? '');
+        $creator = $this->xmlEscape($result->creator ?? '');
+
+        $branchesXml = '';
+        foreach ($result->supportedBranches as $branch) {
+            $branchesXml .= '    <branch>' . $this->xmlEscape($branch) . "</branch>\n";
+        }
+        $supportedXml = '';
+        foreach ($result->supportedReleases as $release) {
+            $supportedXml .= $this->moduleReleaseXml($release);
+        }
+
+        return <<<XML
+<drupal_context>
+{$moduleXml}  <composer_require>{$composerRequire}</composer_require>
+  <creator>{$creator}</creator>
+  <supported_branches>
+{$branchesXml}  </supported_branches>
+  <supported_releases>
+{$supportedXml}  </supported_releases>
+</drupal_context>
+XML;
+    }
+
+    private function moduleXml(ModuleItem $module, string $indent): string
+    {
+        $fields = [
+            'machine_name' => $module->machineName,
+            'title' => $module->title,
+            'composer_package' => $module->composerPackage,
+            'url' => $module->url,
+            'active_installs' => $module->activeInstalls === null ? '' : (string) $module->activeInstalls,
+            'security_coverage' => $module->securityCoverage ?? '',
+            'core' => $module->coreRange() ?? '',
+            'has_releases' => $module->hasReleases ? 'true' : 'false',
+            'maintenance_status' => $module->maintenanceStatus ?? '',
+            'development_status' => $module->developmentStatus ?? '',
+        ];
+        $xml = "{$indent}<module>\n";
+        foreach ($fields as $name => $value) {
+            $xml .= "{$indent}  <{$name}>" . $this->xmlEscape($value) . "</{$name}>\n";
+        }
+        if ($module->activeInstallsByBranch !== []) {
+            $xml .= "{$indent}  <active_installs_by_branch>\n";
+            foreach ($module->activeInstallsByBranch as $branch => $count) {
+                $xml .= "{$indent}    <branch name=\"" . $this->xmlEscape($branch) . "\">{$count}</branch>\n";
+            }
+            $xml .= "{$indent}  </active_installs_by_branch>\n";
+        }
+        $xml .= "{$indent}  <categories>\n";
+        foreach ($module->categories as $category) {
+            $xml .= "{$indent}    <category>" . $this->xmlEscape($category) . "</category>\n";
+        }
+        $xml .= "{$indent}  </categories>\n";
+        $xml .= "{$indent}  <description>" . $this->xmlEscape($module->description) . "</description>\n";
+        $xml .= "{$indent}</module>\n";
+        return $xml;
+    }
+
+    private function moduleReleaseXml(ModuleReleaseItem $release): string
+    {
+        $version = $this->xmlEscape($release->version);
+        $date = $release->date === null ? '' : $this->toIso8601($release->date);
+        $core = $this->xmlEscape($release->coreCompatibility ?? '');
+        $covered = $release->securityCovered ? 'true' : 'false';
+        $stable = $release->isStable() ? 'true' : 'false';
+        $types = '';
+        foreach ($release->releaseTypes as $type) {
+            $types .= '        <type>' . $this->xmlEscape($type) . "</type>\n";
+        }
+        $url = $this->xmlEscape($release->url);
+
+        $xml = "    <release>\n";
+        $xml .= "      <version>{$version}</version>\n";
+        $xml .= "      <date>{$date}</date>\n";
+        $xml .= "      <core_compatibility>{$core}</core_compatibility>\n";
+        $xml .= "      <security_covered>{$covered}</security_covered>\n";
+        $xml .= "      <stable>{$stable}</stable>\n";
+        $xml .= "      <release_types>\n{$types}      </release_types>\n";
+        $xml .= "      <url>{$url}</url>\n";
+        $xml .= "    </release>\n";
+        return $xml;
     }
 
     protected function formatIssueFork(IssueForkResult $result): string

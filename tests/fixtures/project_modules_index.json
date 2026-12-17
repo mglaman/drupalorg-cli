@@ -1,0 +1,66 @@
+{
+  "jsonapi": {"version": "1.0"},
+  "data": [
+    {
+      "type": "node--project_module",
+      "id": "74ebe8d7-c359-4e8e-a770-36bc271e89fe",
+      "attributes": {
+        "title": "Pathauto",
+        "body": {
+          "value": "<p>The Pathauto module automatically generates URL/path aliases like <em>/category/my-node-title</em>.</p><ul><li>Token</li><li>Ctools &amp; friends</li></ul>",
+          "summary": ""
+        },
+        "drupal_internal__nid": 17345,
+        "field_project_machine_name": "pathauto",
+        "field_composer_namespace": "drupal/pathauto",
+        "field_active_installs": "{\"8.x-1.x\":381494}",
+        "field_active_installs_total": 381494,
+        "field_security_advisory_coverage": "covered",
+        "field_project_has_releases": true,
+        "field_core_semver_minimum": 8000000,
+        "field_core_semver_maximum": 13000000
+      },
+      "relationships": {
+        "field_maintenance_status": {"data": {"type": "taxonomy_term--maintenance_status", "id": "089406ad-304d-4737-80d1-2f08527ae49e"}},
+        "field_development_status": {"data": {"type": "taxonomy_term--development_status", "id": "e767288c-9800-4fb4-aeb8-8c311533838a"}},
+        "field_module_categories": {"data": [
+          {"type": "taxonomy_term--module_categories", "id": "5d9b7f6e-0000-4000-8000-000000000001"},
+          {"type": "taxonomy_term--module_categories", "id": "5d9b7f6e-0000-4000-8000-000000000002"}
+        ]}
+      }
+    },
+    {
+      "type": "node--project_module",
+      "id": "0a6f3a47-1c2b-4f39-9a0e-5d2f6b1c9e01",
+      "attributes": {
+        "title": "Path sandbox",
+        "body": {"value": "", "summary": "Just an idea."},
+        "drupal_internal__nid": 3400001,
+        "field_project_machine_name": "path_sandbox",
+        "field_composer_namespace": null,
+        "field_active_installs": null,
+        "field_active_installs_total": null,
+        "field_security_advisory_coverage": "not-covered",
+        "field_project_has_releases": false,
+        "field_core_semver_minimum": null,
+        "field_core_semver_maximum": null
+      },
+      "relationships": {
+        "field_maintenance_status": {"data": null},
+        "field_development_status": {"data": null},
+        "field_module_categories": {"data": []}
+      }
+    }
+  ],
+  "included": [
+    {"type": "taxonomy_term--maintenance_status", "id": "089406ad-304d-4737-80d1-2f08527ae49e", "attributes": {"name": "Actively maintained"}},
+    {"type": "taxonomy_term--development_status", "id": "e767288c-9800-4fb4-aeb8-8c311533838a", "attributes": {"name": "Under active development"}},
+    {"type": "taxonomy_term--module_categories", "id": "5d9b7f6e-0000-4000-8000-000000000001", "attributes": {"name": "Automation"}},
+    {"type": "taxonomy_term--module_categories", "id": "5d9b7f6e-0000-4000-8000-000000000002", "attributes": {"name": "Search engine optimization (SEO)"}}
+  ],
+  "meta": {"count": 287},
+  "links": {
+    "self": {"href": "https://www.drupal.org/jsonapi/index/project_modules?page%5Blimit%5D=16"},
+    "next": {"href": "https://www.drupal.org/jsonapi/index/project_modules?page%5Blimit%5D=16&page%5Boffset%5D=16"}
+  }
+}

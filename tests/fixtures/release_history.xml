@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns:dc="http://purl.org/dc/elements/1.1/">
+<title>Pathauto</title>
+<short_name>pathauto</short_name>
+<dc:creator>dave reid</dc:creator>
+<type>project_module</type>
+<supported_branches>8.x-1.,2.0.</supported_branches>
+<composer_namespace>drupal/pathauto</composer_namespace>
+<project_status>published</project_status>
+<link>https://www.drupal.org/project/pathauto</link>
+<terms><term><name>Projects</name><value>Modules</value></term><term><name>Maintenance status</name><value>Actively maintained</value></term></terms>
+<releases>
+<release><name>pathauto 2.0.x-dev</name><version>2.0.x-dev</version><status>published</status><release_link>https://www.drupal.org/project/pathauto/releases/2.0.x-dev</release_link><date>1794200000</date><terms><term><name>Release type</name><value>Bug fixes</value></term></terms><security covered="0">Dev releases are not covered by Drupal security advisories.</security><core_compatibility>^11 || ^12</core_compatibility></release>
+<release><name>pathauto 2.0.0-beta1</name><version>2.0.0-beta1</version><status>published</status><release_link>https://www.drupal.org/project/pathauto/releases/2.0.0-beta1</release_link><date>1794150000</date><terms><term><name>Release type</name><value>New features</value></term></terms><security covered="0">Beta releases are not covered by Drupal security advisories.</security><core_compatibility>^11 || ^12</core_compatibility></release>
+<release><name>pathauto 8.x-1.16</name><version>8.x-1.16</version><status>published</status><release_link>https://www.drupal.org/project/pathauto/releases/8.x-1.16</release_link><date>1794138711</date><terms><term><name>Release type</name><value>Bug fixes</value></term></terms><security covered="1">Covered by Drupal's security advisory policy</security><core_compatibility>^10.2 || ^11 || ^12</core_compatibility></release>
+<release><name>pathauto 8.x-1.15-rc1</name><version>8.x-1.15-rc1</version><status>unpublished</status><release_link>https://www.drupal.org/project/pathauto/releases/8.x-1.15-rc1</release_link><date>1777000000</date><security covered="0">RC releases are not covered by Drupal security advisories.</security><core_compatibility>^10.2 || ^11</core_compatibility></release>
+<release><name>pathauto 8.x-1.15</name><version>8.x-1.15</version><status>published</status><release_link>https://www.drupal.org/project/pathauto/releases/8.x-1.15</release_link><date>1777931039</date><terms><term><name>Release type</name><value>Bug fixes</value></term><term><name>Release type</name><value>New features</value></term></terms><security covered="1">Covered by Drupal's security advisory policy</security><core_compatibility>^10.2 || ^11</core_compatibility></release>
+<release><name>pathauto 8.x-1.x-dev</name><version>8.x-1.x-dev</version><status>published</status><release_link>https://www.drupal.org/project/pathauto/releases/8.x-1.x-dev</release_link><date>1794138000</date><security covered="0">Dev releases are not covered by Drupal security advisories.</security><core_compatibility>^10.2 || ^11 || ^12</core_compatibility></release>
+</releases>
+</project>

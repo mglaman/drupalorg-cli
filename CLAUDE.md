@@ -23,6 +23,8 @@ This CLI reads from Drupal.org and automates local merge request workflows. Its 
 | `issue:commit-message` | | Prints the suggested commit message for a work item from its title and credited contributors |
 | `maintainer:issues` | `mi` | Lists issues for a user |
 | `maintainer:release-notes` | `rn`, `mrn` | Generates release notes from git log |
+| `project:search` | `ps` | Searches contributed modules by keyword via the Project Browser search index |
+| `project:show` | | Displays a module's usage, maintenance, core support, releases and composer command |
 | `project:issues` | `pi` | Lists issues for a project |
 | `issue:search` | `is` | Searches issues by title keyword (optional project scope) |
 | `project:releases` | | Lists available releases |

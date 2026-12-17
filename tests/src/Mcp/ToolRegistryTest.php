@@ -6,7 +6,10 @@ namespace mglaman\DrupalOrg\Tests\Mcp;
 
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
+use Mcp\Server\Capability\Attribute\Schema;
+use mglaman\DrupalOrg\Action\Project\SearchModulesAction;
 use mglaman\DrupalOrg\Client;
 use mglaman\DrupalOrg\GitLab\Client as GitLabClient;
 use mglaman\DrupalOrg\Mcp\ToolRegistry;
@@ -129,5 +132,31 @@ class ToolRegistryTest extends TestCase
         self::assertSame(['3.x'], $result['branches'] ?? null);
         self::assertSame(['3.0.0-rc1', '3.0.0'], $result['tags'] ?? null);
         self::assertSame(0, $http->count());
+    }
+
+    public function testProjectSearchResolvesStatusNames(): void
+    {
+        $history = [];
+        $stack = HandlerStack::create(new MockHandler([
+            new Response(200, [], json_encode(['data' => [], 'meta' => ['count' => 0]], JSON_THROW_ON_ERROR)),
+        ]));
+        $stack->push(Middleware::history($history));
+
+        $registry = new ToolRegistry(new Client(false, $stack), $this->createMock(GitLabClient::class));
+        $result = $registry->projectSearch('seo', maintenanceStatuses: ['Actively maintained'], developmentStatuses: ['obsolete']);
+
+        self::assertSame(['query' => 'seo', 'total' => 0, 'min_core' => 10, 'sort' => 'relevance', 'include_unreleased' => false, 'modules' => []], json_decode((string) json_encode($result), true));
+        parse_str($history[0]['request']->getUri()->getQuery(), $query);
+        self::assertSame(['089406ad-304d-4737-80d1-2f08527ae49e'], $query['filter']['maintenance_status_uuid']['value']);
+        self::assertSame(['f42e375f-de53-40fc-ad5e-25c422b05fa7'], $query['filter']['development_status_uuid']['value']);
+    }
+
+    public function testProjectSearchLimitMatchesTheCli(): void
+    {
+        $limit = (new \ReflectionMethod(ToolRegistry::class, 'projectSearch'))->getParameters()[1];
+        self::assertSame('limit', $limit->getName());
+        $schema = $limit->getAttributes(Schema::class)[0]->newInstance();
+
+        self::assertSame(SearchModulesAction::MAX_LIMIT, $schema->maximum);
     }
 }
