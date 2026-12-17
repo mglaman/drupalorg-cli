@@ -163,7 +163,7 @@ class ToolRegistry
     public function projectSearch(
         #[Schema(description: 'Keywords to search for.')]
         string $keywords,
-        #[Schema(description: 'Maximum number of modules to return.', minimum: 1, maximum: 50)]
+        #[Schema(description: 'Maximum number of modules to return.', minimum: 1, maximum: SearchModulesAction::MAX_LIMIT)]
         int $limit = SearchModulesAction::DEFAULT_LIMIT,
         #[Schema(description: 'Sort order.', enum: ['relevance', 'usage', 'newest', 'name'])]
         string $sort = 'relevance',

@@ -8,6 +8,8 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
+use Mcp\Server\Capability\Attribute\Schema;
+use mglaman\DrupalOrg\Action\Project\SearchModulesAction;
 use mglaman\DrupalOrg\Client;
 use mglaman\DrupalOrg\GitLab\Client as GitLabClient;
 use mglaman\DrupalOrg\Mcp\ToolRegistry;
@@ -147,5 +149,14 @@ class ToolRegistryTest extends TestCase
         parse_str($history[0]['request']->getUri()->getQuery(), $query);
         self::assertSame(['089406ad-304d-4737-80d1-2f08527ae49e'], $query['filter']['maintenance_status_uuid']['value']);
         self::assertSame(['f42e375f-de53-40fc-ad5e-25c422b05fa7'], $query['filter']['development_status_uuid']['value']);
+    }
+
+    public function testProjectSearchLimitMatchesTheCli(): void
+    {
+        $limit = (new \ReflectionMethod(ToolRegistry::class, 'projectSearch'))->getParameters()[1];
+        self::assertSame('limit', $limit->getName());
+        $schema = $limit->getAttributes(Schema::class)[0]->newInstance();
+
+        self::assertSame(SearchModulesAction::MAX_LIMIT, $schema->maximum);
     }
 }
