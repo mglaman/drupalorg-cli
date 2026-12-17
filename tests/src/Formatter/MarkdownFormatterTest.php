@@ -14,6 +14,11 @@ use mglaman\DrupalOrg\Result\Issue\IssueResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Entity\ContributionRecord;
+use mglaman\DrupalOrg\Entity\IssueContributor;
+use mglaman\DrupalOrg\Result\Issue\CommitMessageResult;
+use mglaman\DrupalOrg\Result\Issue\IssueCreditsResult;
+use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestItem;
@@ -23,6 +28,8 @@ use mglaman\DrupalOrg\Result\Project\ModuleItem;
 use mglaman\DrupalOrg\Result\Project\ModuleReleaseItem;
 use mglaman\DrupalOrg\Result\Project\ModuleResult;
 use mglaman\DrupalOrg\Result\Project\ModuleSearchResult;
+use mglaman\DrupalOrg\Enum\ProjectCloneOutcome;
+use mglaman\DrupalOrg\Result\Project\ProjectCloneResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
 use mglaman\DrupalOrg\Result\Project\ProjectReleasesResult;
@@ -202,6 +209,15 @@ class MarkdownFormatterTest extends TestCase
         self::assertStringContainsString('# Drupal', $output);
         self::assertStringContainsString('**10.3.8**', $output);
         self::assertStringContainsString('Security fixes', $output);
+    }
+
+    public function testProjectCloneResult(): void
+    {
+        $output = (new MarkdownFormatter())->format(new ProjectCloneResult('drupal/token', '/site/web/modules/contrib/token', ProjectCloneOutcome::Reinstalled));
+
+        self::assertStringContainsString('# Project Clone: drupal/token', $output);
+        self::assertStringContainsString('- **Path:** /site/web/modules/contrib/token', $output);
+        self::assertStringContainsString('- **Outcome:** reinstalled', $output);
     }
 
     public function testProjectContainsResult(): void
@@ -523,6 +539,31 @@ class MarkdownFormatterTest extends TestCase
         self::assertSame(
             'Posted [note #3625786](https://git.drupalcode.org/project/tool/-/work_items/3583107#note_3625786) on project/tool#3583107.',
             $output,
+        );
+    }
+
+    public function testIssueCreditsResult(): void
+    {
+        $output = (new MarkdownFormatter())->format(new IssueCreditsResult('project/tool', 3583122, new ContributionRecord(11507727, true, [new IssueContributor('kristen pol', true), new IssueContributor('vidit.anjaria', false)])));
+
+        self::assertStringContainsString('**Draft:** credit is not saved yet.', $output);
+        self::assertStringContainsString("- [x] kristen pol\n- [ ] vidit.anjaria", $output);
+        self::assertStringContainsString('[Contribution record](https://new.drupal.org/node/11507727)', $output);
+    }
+
+    public function testCommitMessageResult(): void
+    {
+        $output = (new MarkdownFormatter())->format(new CommitMessageResult('fix', 3583122, 'Tags & <labels>', ['kristen pol'], true, 'https://new.drupal.org/node/11507727'));
+
+        self::assertStringStartsWith("```\nfix: #3583122 Tags & <labels>\n\nBy: kristen pol\n```", $output);
+        self::assertStringContainsString('**Draft:** credit is not saved yet, so it can still change.', $output);
+    }
+
+    public function testWorkItemClosedResult(): void
+    {
+        self::assertSame(
+            'Closed [project/tool#3583118](https://git.drupalcode.org/project/tool/-/work_items/3583118).',
+            (new MarkdownFormatter())->format(new WorkItemClosedResult('project/tool', 3583118, false))
         );
     }
 

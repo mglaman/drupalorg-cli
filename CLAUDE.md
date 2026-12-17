@@ -19,6 +19,8 @@ This CLI reads from Drupal.org and automates local merge request workflows. Its 
 | `issue:forks` | | Lists the issue forks you're a member of, with each issue's status; `--leave` leaves those matching `--status` |
 | `issue:leave-fork` | | Removes your membership from one issue fork |
 | `issue:show` | | Displays issue details |
+| `issue:credits` | | Lists an issue's contribution record: each contributor, whether they're credited, and whether the record is a draft |
+| `issue:commit-message` | | Prints the suggested commit message for a work item from its title and credited contributors |
 | `maintainer:issues` | `mi` | Lists issues for a user |
 | `maintainer:release-notes` | `rn`, `mrn` | Generates release notes from git log |
 | `project:search` | `ps` | Searches contributed modules by keyword via the Project Browser search index |
@@ -28,9 +30,10 @@ This CLI reads from Drupal.org and automates local merge request workflows. Its 
 | `project:releases` | | Lists available releases |
 | `project:release-notes` | `prn` | Displays release notes for a release |
 | `project:contains` | | Lists the branches and tags that contain a commit, oldest tag first |
+| `project:clone` | | Installs a project into the current Composer site as a git checkout (`composer require --prefer-source`) |
 | `project:link` | | Opens project page in browser |
 | `project:kanban` | | Opens project kanban in browser |
-| `skill:install` | | Installs discovery stubs into `.claude/skills/` |
+| `skill:install` | | Deprecated, to be removed in the next major release: `npx skills add mglaman/drupalorg-cli` replaces it |
 | `skill:get` | | Outputs current skill content for agent consumption |
 
 ## Architecture

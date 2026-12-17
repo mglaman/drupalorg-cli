@@ -7,8 +7,10 @@ use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use mglaman\DrupalOrg\Entity\ChangeRecord;
+use mglaman\DrupalOrg\Entity\ContributionRecord;
 use mglaman\DrupalOrg\Entity\IssueNode;
 use mglaman\DrupalOrg\Entity\Project;
+use Psr\Http\Message\ResponseInterface;
 
 final class DrupalOrg
 {
@@ -70,76 +72,61 @@ final class DrupalOrg
     }
 
     /**
-     * Fetch contributors for multiple issues concurrently using promises.
+     * Fetch the credited contributors for multiple issues concurrently.
      *
      * @param array<string, string> $sourceLinks Map of id => contribution source URI
      *   (a Drupal.org node URL for legacy issues, or a GitLab work item URL).
-     * @return array<string, list<string>> Map of id => contributor display names
+     * @return array<string, list<string>> Map of id => credited Drupal.org
+     *   usernames, empty when the record is missing, credits nobody, or
+     *   could not be fetched.
      */
     public function getContributorsFromJsonApi(array $sourceLinks): array
     {
-        if ($sourceLinks === []) {
-            return [];
-        }
-
+        $promises = array_map($this->requestContributionRecord(...), $sourceLinks);
         $contributors = [];
-
-        try {
-            $promises = [];
-            foreach ($sourceLinks as $id => $sourceLink) {
-                $url = sprintf(
-                    'https://www.drupal.org/jsonapi/node/contribution_record?filter[field_source_link.uri]=%s&filter[field_contributors.field_credit_this_contributor]=1&include=field_contributors.field_contributor_user&fields[node--contribution_record]=field_contributors&fields[paragraph--contributor]=field_contributor_user,field_credit_this_contributor&fields[user--user]=display_name',
-                    urlencode($sourceLink)
-                );
-                $promises[$id] = $this->client->requestAsync('GET', $url);
-            }
-
-            $results = Utils::settle($promises)->wait();
-
-            foreach ($results as $id => $result) {
-                if ($result['state'] === PromiseInterface::FULFILLED) {
-                    try {
-                        $data = \json_decode((string) $result['value']->getBody(), false, 512, JSON_THROW_ON_ERROR);
-                        $contributors[$id] = $this->extractContributorsFromJsonApiResponse($data);
-                    } catch (\JsonException) {
-                        $contributors[$id] = [];
-                    }
-                } else {
-                    $contributors[$id] = [];
-                }
-            }
-        } catch (\Throwable) {
-            // If anything goes wrong with async, return what we have
+        foreach (Utils::settle($promises)->wait() as $id => $result) {
+            $record = $result['state'] === PromiseInterface::FULFILLED ? $result['value'] : null;
+            $contributors[$id] = $record instanceof ContributionRecord ? $record->creditedNames() : [];
         }
-
         return $contributors;
     }
 
     /**
-     * Extract contributors from JSON:API response data.
+     * Fetch the contribution record for one issue, or null when it has none.
      *
-     * @param \stdClass $data The decoded JSON:API response
-     * @return list<string> Array of contributor display names
+     * @param string $sourceLink
+     *   The issue the record was created for: a GitLab work item URL, or a
+     *   Drupal.org node URL for an issue created in a Drupal.org issue queue.
+     *
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     * @throws \JsonException
      */
-    private function extractContributorsFromJsonApiResponse(\stdClass $data): array
+    public function getContributionRecord(string $sourceLink): ?ContributionRecord
     {
-        if (!isset($data->data) || count($data->data) === 0) {
-            return [];
-        }
+        $record = $this->requestContributionRecord($sourceLink)->wait();
+        return $record instanceof ContributionRecord ? $record : null;
+    }
 
-        $contributors = [];
-        if (isset($data->included)) {
-            foreach ($data->included as $item) {
-                if ($item->type === 'user--user' && isset($item->attributes->display_name)) {
-                    $displayName = $item->attributes->display_name;
-                    if ($displayName !== 'System Message') {
-                        $contributors[] = $displayName;
-                    }
-                }
-            }
-        }
-
-        return $contributors;
+    /**
+     * @return PromiseInterface
+     *   Resolves to the ContributionRecord, or null when Drupal.org has none.
+     */
+    private function requestContributionRecord(string $sourceLink): PromiseInterface
+    {
+        $url = 'https://www.drupal.org/jsonapi/node/contribution_record?' . http_build_query([
+            'filter' => ['field_source_link.uri' => $sourceLink],
+            'include' => 'field_contributors.field_contributor_user',
+            'fields' => [
+                'node--contribution_record' => 'drupal_internal__nid,field_draft,field_contributors',
+                'paragraph--contributor' => 'field_contributor_user,field_credit_this_contributor',
+                'user--user' => 'name',
+            ],
+        ], '', '&', PHP_QUERY_RFC3986);
+        return $this->client->requestAsync('GET', $url, ['headers' => ['Accept' => 'application/vnd.api+json']])
+            ->then(static function (ResponseInterface $response): ?ContributionRecord {
+                $document = \json_decode((string) $response->getBody(), false, 512, JSON_THROW_ON_ERROR);
+                return $document instanceof \stdClass ? ContributionRecord::fromJsonApi($document) : null;
+            });
     }
 
     /**

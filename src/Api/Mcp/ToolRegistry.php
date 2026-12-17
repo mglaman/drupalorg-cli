@@ -7,8 +7,10 @@ use Mcp\Server\Capability\Attribute\Schema;
 use Mcp\Schema\ToolAnnotations;
 use mglaman\DrupalOrg\Action\GitLab\GetGitLabIssueAction;
 use mglaman\DrupalOrg\Action\GitLab\ListGitLabIssuesAction;
+use mglaman\DrupalOrg\Action\Issue\GetCommitMessageAction;
 use mglaman\DrupalOrg\Action\Issue\GetIssueAction;
 use mglaman\DrupalOrg\Action\Issue\GetIssueBranchNameAction;
+use mglaman\DrupalOrg\Action\Issue\GetIssueCreditsAction;
 use mglaman\DrupalOrg\Action\Issue\GetIssueForkAction;
 use mglaman\DrupalOrg\Action\Issue\GetIssueLinkAction;
 use mglaman\DrupalOrg\Action\Issue\GetLatestIssuePatchAction;
@@ -37,6 +39,7 @@ use mglaman\DrupalOrg\Enum\ProjectIssueType;
 use mglaman\DrupalOrg\GitLab\Client as GitLabClient;
 use mglaman\DrupalOrg\GitLab\MergeRequestRef;
 use mglaman\DrupalOrg\GitLab\WorkItemRef;
+use mglaman\DrupalOrg\GitLab\WorkItemRefResolver;
 
 class ToolRegistry
 {
@@ -317,6 +320,26 @@ class ToolRegistry
             throw new \InvalidArgumentException("Invalid GitLab work item URL: $workItemUrl");
         }
         return (new GetGitLabIssueAction($this->gitLabClient))($ref)->jsonSerialize();
+    }
+
+    #[McpTool(annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true), name: 'issue_get_credits', description: 'List the people on an issue\'s Drupal.org contribution record (GitLab work item or Drupal.org issue queue), whether each is credited, and whether the record is still a draft (credit not saved yet).')]
+    public function issueGetCredits(
+        #[Schema(description: 'The issue: a NID, project_name#nid, or full work item URL.')]
+        string $ref
+    ): mixed {
+        $workItem = (new WorkItemRefResolver($this->client))->resolve($ref);
+        return (new GetIssueCreditsAction($this->client))($workItem)->jsonSerialize();
+    }
+
+    #[McpTool(annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true), name: 'issue_get_commit_message', description: 'Get the suggested commit message for a GitLab work item: "{type}: #{nid} {title}" followed by a "By: {username}" line for each credited contributor. Check draft: when true, credit is not saved yet and can still change.')]
+    public function issueGetCommitMessage(
+        #[Schema(description: 'The work item: a NID, project_name#nid, or full work item URL.')]
+        string $ref,
+        #[Schema(description: 'Conventional-commits type, such as fix or feat. Omit to take it from the category:: label: bug is fix, feature is feat, task is task.')]
+        ?string $type = null
+    ): mixed {
+        $workItem = (new WorkItemRefResolver($this->client))->resolve($ref);
+        return (new GetCommitMessageAction($this->client, $this->gitLabClient))($workItem, $type)->jsonSerialize();
     }
 
     #[McpTool(annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true), name: 'gitlab_project_issues', description: 'List GitLab issues for a project that has migrated its issue queue to GitLab.')]

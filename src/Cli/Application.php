@@ -64,6 +64,7 @@ class Application extends ParentApplication
         $commands[] = new Command\Project\Contains();
         $commands[] = new Command\Project\Search();
         $commands[] = new Command\Project\Show();
+        $commands[] = new Command\Project\CloneProject();
         $commands[] = new Command\Maintainer\Issues();
         $commands[] = new Command\Maintainer\ReleaseNotes();
         $commands[] = new Command\Skill\Install();
@@ -85,6 +86,9 @@ class Application extends ParentApplication
         $commands[] = new Command\Issue\Create();
         $commands[] = new Command\Issue\Template();
         $commands[] = new Command\Issue\Relate();
+        $commands[] = new Command\Issue\Close();
+        $commands[] = new Command\Issue\Credits();
+        $commands[] = new Command\Issue\CommitMessage();
         $commands[] = new Command\MergeRequest\ListMergeRequests();
         $commands[] = new Command\MergeRequest\GetDiff();
         $commands[] = new Command\MergeRequest\GetFiles();

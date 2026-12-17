@@ -11,6 +11,7 @@ use GuzzleHttp\Psr7\Response;
 use mglaman\DrupalOrg\Client;
 use mglaman\DrupalOrg\DrupalOrg;
 use mglaman\DrupalOrg\Entity\IssueNode;
+use mglaman\DrupalOrg\Tests\Entity\ContributionRecordFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
@@ -53,18 +54,31 @@ class DrupalOrgTest extends TestCase
     }
 
     /**
-     * @param string[] $displayNames
+     * A contribution record that credits everyone it lists.
+     *
+     * @param string[] $usernames
      */
-    private static function contributionRecord(array $displayNames): Response
+    private static function contributionRecord(array $usernames): Response
     {
-        $included = [
-            ['type' => 'paragraph--contributor', 'attributes' => ['field_credit_this_contributor' => true]],
-        ];
-        foreach ($displayNames as $displayName) {
-            $included[] = ['type' => 'user--user', 'attributes' => ['display_name' => $displayName]];
+        $references = [];
+        $included = [];
+        foreach ($usernames as $index => $username) {
+            $references[] = ['type' => 'paragraph--contributor', 'id' => "p{$index}"];
+            $included[] = [
+                'type' => 'paragraph--contributor',
+                'id' => "p{$index}",
+                'attributes' => ['field_credit_this_contributor' => true],
+                'relationships' => ['field_contributor_user' => ['data' => ['type' => 'user--user', 'id' => "u{$index}"]]],
+            ];
+            $included[] = ['type' => 'user--user', 'id' => "u{$index}", 'attributes' => ['name' => $username]];
         }
         return self::json([
-            'data' => [['type' => 'node--contribution_record', 'id' => 'f1b5f0b2']],
+            'data' => [[
+                'type' => 'node--contribution_record',
+                'id' => 'f1b5f0b2',
+                'attributes' => ['drupal_internal__nid' => 1, 'field_draft' => false],
+                'relationships' => ['field_contributors' => ['data' => $references]],
+            ]],
             'included' => $included,
         ]);
     }
@@ -91,6 +105,31 @@ class DrupalOrgTest extends TestCase
         return $query;
     }
 
+    public function testContributionRecordIsRequestedBySourceLink(): void
+    {
+        $drupalOrg = $this->drupalOrg(new Response(200, ['Content-Type' => 'application/vnd.api+json'], ContributionRecordFixture::json()));
+
+        $record = $drupalOrg->getContributionRecord('https://git.drupalcode.org/project/tool/-/work_items/3583122');
+
+        self::assertSame(['f0ns', 'kristen pol'], $record?->creditedNames());
+        self::assertSame('www.drupal.org', $this->sentRequest(0)->getUri()->getHost());
+        self::assertSame('/jsonapi/node/contribution_record', $this->sentRequest(0)->getUri()->getPath());
+        $query = $this->sentQuery(0);
+        self::assertSame(
+            ['field_source_link.uri' => 'https://git.drupalcode.org/project/tool/-/work_items/3583122'],
+            $query['filter'] ?? null,
+        );
+        self::assertSame('field_contributors.field_contributor_user', $query['include'] ?? null);
+        self::assertSame('name', $query['fields']['user--user'] ?? null);
+    }
+
+    public function testContributionRecordIsNullWhenDrupalOrgHasNone(): void
+    {
+        $drupalOrg = $this->drupalOrg(self::json(['data' => []]));
+
+        self::assertNull($drupalOrg->getContributionRecord('https://git.drupalcode.org/project/tool/-/work_items/1'));
+    }
+
     public function testContributorsSendOneJsonApiRequestPerSourceLink(): void
     {
         $sourceLinks = [
@@ -109,17 +148,34 @@ class DrupalOrgTest extends TestCase
             self::assertStringContainsString(urlencode($sourceLink), $request->getUri()->getQuery());
             $query = $this->sentQuery($index);
             self::assertSame($sourceLink, $query['filter']['field_source_link.uri']);
-            self::assertSame('1', $query['filter']['field_contributors.field_credit_this_contributor']);
+            self::assertSame(['field_source_link.uri' => $sourceLink], $query['filter']);
             self::assertSame('field_contributors.field_contributor_user', $query['include']);
+            self::assertSame('name', $query['fields']['user--user']);
         }
     }
 
-    public function testContributorsAreDisplayNamesWithoutSystemMessage(): void
+    public function testContributorsAreUsernamesWithoutSystemMessage(): void
     {
         $contributors = $this->drupalOrg(self::contributionRecord(['mglaman', 'System Message', 'larowlan']))
             ->getContributorsFromJsonApi(['3383637' => 'https://www.drupal.org/node/3383637']);
 
         self::assertSame(['3383637' => ['mglaman', 'larowlan']], $contributors);
+    }
+
+    public function testContributorsAreOnlyThePeopleTheRecordCredits(): void
+    {
+        $contributors = $this->drupalOrg(new Response(200, ['Content-Type' => 'application/vnd.api+json'], ContributionRecordFixture::json()))
+            ->getContributorsFromJsonApi(['3583122' => 'https://git.drupalcode.org/project/tool/-/work_items/3583122']);
+
+        self::assertSame(['3583122' => ['f0ns', 'kristen pol']], $contributors);
+    }
+
+    public function testContributorsAreEmptyWithoutARecord(): void
+    {
+        $contributors = $this->drupalOrg(self::json(['data' => []]))
+            ->getContributorsFromJsonApi(['3583122' => 'https://git.drupalcode.org/project/tool/-/work_items/3583122']);
+
+        self::assertSame(['3583122' => []], $contributors);
     }
 
     public function testContributorFailuresOnlyEmptyTheirOwnId(): void

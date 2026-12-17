@@ -13,6 +13,9 @@ use mglaman\DrupalOrg\Result\Issue\SlashCommandResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCommentResult;
 use mglaman\DrupalOrg\Result\Issue\IssueTemplateResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemCreatedResult;
+use mglaman\DrupalOrg\Result\Issue\CommitMessageResult;
+use mglaman\DrupalOrg\Result\Issue\IssueCreditsResult;
+use mglaman\DrupalOrg\Result\Issue\WorkItemClosedResult;
 use mglaman\DrupalOrg\Result\Issue\WorkItemLinkResult;
 use mglaman\DrupalOrg\Result\Maintainer\MaintainerIssuesResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestDiffResult;
@@ -25,6 +28,7 @@ use mglaman\DrupalOrg\Result\Project\ModuleItem;
 use mglaman\DrupalOrg\Result\Project\ModuleReleaseItem;
 use mglaman\DrupalOrg\Result\Project\ModuleResult;
 use mglaman\DrupalOrg\Result\Project\ModuleSearchResult;
+use mglaman\DrupalOrg\Result\Project\ProjectCloneResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
 use mglaman\DrupalOrg\Result\Project\ProjectReleasesResult;
@@ -118,6 +122,16 @@ class MarkdownFormatter extends AbstractFormatter
             $description = $release->fieldReleaseShortDescription ?? '';
             $lines[] = "- **{$release->fieldReleaseVersion}** ({$date}) — {$description}";
         }
+        return implode("\n", $lines);
+    }
+
+    protected function formatProjectClone(ProjectCloneResult $result): string
+    {
+        $lines = [];
+        $lines[] = "# Project Clone: {$result->packageName}";
+        $lines[] = '';
+        $lines[] = "- **Path:** {$result->path}";
+        $lines[] = "- **Outcome:** {$result->outcome->value}";
         return implode("\n", $lines);
     }
 
@@ -556,6 +570,42 @@ class MarkdownFormatter extends AbstractFormatter
             $result->targetIid,
             $result->targetUrl(),
         );
+    }
+
+    protected function formatWorkItemClosed(WorkItemClosedResult $result): string
+    {
+        return sprintf(
+            '%s [%s#%d](%s).',
+            $result->alreadyClosed ? 'Already closed' : 'Closed',
+            $result->projectPath,
+            $result->issueIid,
+            $result->workItemUrl(),
+        );
+    }
+
+    protected function formatIssueCredits(IssueCreditsResult $result): string
+    {
+        $lines = [sprintf('# Credit for %s#%d', $result->projectPath, $result->issueIid), ''];
+        if ($result->record->draft) {
+            $lines[] = sprintf('**Draft:** credit is not saved yet. Save it on the [contribution record](%s).', $result->record->url());
+            $lines[] = '';
+        }
+        foreach ($result->record->contributors as $contributor) {
+            $lines[] = sprintf('- [%s] %s', $contributor->credited ? 'x' : ' ', $contributor->name);
+        }
+        $lines[] = '';
+        $lines[] = sprintf('[Contribution record](%s)', $result->record->url());
+        return implode("\n", $lines);
+    }
+
+    protected function formatCommitMessage(CommitMessageResult $result): string
+    {
+        $lines = ['```', rtrim($result->message()), '```'];
+        if ($result->draft) {
+            $lines[] = '';
+            $lines[] = sprintf('**Draft:** credit is not saved yet, so it can still change. Save it on the [contribution record](%s).', $result->recordUrl);
+        }
+        return implode("\n", $lines);
     }
 
     protected function formatSkillList(SkillListResult $result): string

@@ -1,6 +1,6 @@
 Drupal.org CLI
 --------------
-[![Latest Stable Version](https://poser.pugx.org/mglaman/drupalorg-cli/v/stable)](https://packagist.org/packages/mglaman/drupalorg-cli) [![Total Downloads](https://poser.pugx.org/mglaman/drupalorg-cli/downloads)](https://packagist.org/packages/mglaman/drupalorg-cli) [![Latest Unstable Version](https://poser.pugx.org/mglaman/drupalorg-cli/v/unstable)](https://packagist.org/packages/mglaman/drupalorg-cli) [![License](https://poser.pugx.org/mglaman/drupalorg-cli/license)](https://packagist.org/packages/mglaman/drupalorg-cli)
+[![Latest Stable Version](https://poser.pugx.org/mglaman/drupalorg-cli/v/stable)](https://packagist.org/packages/mglaman/drupalorg-cli) [![Total Downloads](https://poser.pugx.org/mglaman/drupalorg-cli/downloads)](https://packagist.org/packages/mglaman/drupalorg-cli) [![License](https://poser.pugx.org/mglaman/drupalorg-cli/license)](https://packagist.org/packages/mglaman/drupalorg-cli) [![skills.sh](https://skills.sh/b/mglaman/drupalorg-cli)](https://skills.sh/mglaman/drupalorg-cli)
 
 A command line tool for interfacing with Drupal.org and GitLab (git.drupalcode.org). Uses the Drupal.org REST API and GitLab REST API.
 
@@ -92,6 +92,8 @@ Available commands:
   issue:apply               Applies the latest patch from an issue.
   issue:branch              Creates a branch for the issue.
   issue:checkout            Check out a branch from the GitLab issue fork.
+  issue:commit-message      Prints the suggested commit message for a work item, crediting the people on its contribution record.
+  issue:credits             Lists the contributors on an issue's contribution record and who is credited.
   issue:forks               List the issue forks you are a member of, with the status of each issue.
   issue:get-fork            Show the GitLab issue fork URLs and branches.
   issue:interdiff           Generate an interdiff for the issue from committed local changes.
@@ -115,6 +117,7 @@ Available commands:
   mr:show                   Show merge request state, the work items it closes, and optionally its review notes.
   mr:status                 Show the pipeline status for a merge request.
  project
+  project:clone             Install a project into the current Composer site as a git checkout.
   project:contains          Lists the branches and tags that contain a commit.
   project:issues      [pi]  Lists issues for a project.
   project:kanban            Opens project kanban
@@ -124,7 +127,7 @@ Available commands:
   project:search     [ps]  Searches contributed modules by keyword, using the Project Browser search index.
   project:show              Displays a contributed module: usage, maintenance, core support, releases and the composer command.
  skill
-  skill:install             Installs the drupalorg-cli discovery skill into .claude/skills/ in the current directory.
+  skill:install             Deprecated: use "npx skills add mglaman/drupalorg-cli".
   skill:get                 Outputs current skill content for agent consumption. Lists available skills when no name is given.
 ````
 
@@ -163,15 +166,15 @@ drupalorg mr:list https://git.drupalcode.org/project/ai_context/-/merge_requests
 npx skills add mglaman/drupalorg-cli
 ```
 
-### Install via the CLI
+This installs the skill for Claude Code, Codex, Cursor, and other agents.
 
-Run this inside your Drupal project directory:
+### Install as a Claude Code plugin
 
-```bash
-drupalorg skill:install
+```
+/plugin install drupalorg-cli --marketplace mglaman/drupalorg-cli
 ```
 
-Both methods install a discovery stub into `.claude/skills/drupalorg-cli/`. The stub tells agents to call `drupalorg skill:get` for current instructions, so skills never go stale between releases.
+Both methods install the same discovery stub. The stub tells agents to call `drupalorg skill:get` for current instructions, so skills never go stale between releases.
 
 The skills build in Drupal.org's [policy on the use of AI when contributing](https://www.drupal.org/docs/develop/issues/issue-procedures-and-etiquette/policy-on-the-use-of-ai-when-contributing-to-drupal): agents are told to read the issue thread before writing code, keep diffs minimal, pass the MR pipeline before handing off, never push to someone else's MR unannounced, and draft the required `AI-Generated: Yes (...)` disclosure for you. You remain responsible for everything you submit.
 
