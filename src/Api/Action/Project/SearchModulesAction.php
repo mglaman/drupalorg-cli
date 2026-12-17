@@ -176,7 +176,13 @@ class SearchModulesAction implements ActionInterface
             if (count($modules) >= $limit || !is_string($next) || $page >= self::MAX_PAGES) {
                 break;
             }
-            $document = $this->client->getJsonApi($next);
+            try {
+                $document = $this->client->getJsonApi($next);
+            } catch (\InvalidArgumentException) {
+                // The next link points outside Drupal.org's JSON:API, so the
+                // client refuses it. Keep the pages already fetched.
+                break;
+            }
         }
 
         return new ModuleSearchResult(

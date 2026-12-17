@@ -205,4 +205,18 @@ class SearchModulesActionTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         (new SearchModulesAction($this->client()))('path', limit: 0);
     }
+
+    public function testKeepsFetchedPagesWhenTheNextLinkLeavesTheJsonApi(): void
+    {
+        $page = json_decode((string) self::indexPage()->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $page['links']['next']['href'] = 'https://example.com/jsonapi/index/project_modules?page%5Boffset%5D=16';
+        $action = new SearchModulesAction($this->client(new Response(200, [], json_encode($page, JSON_THROW_ON_ERROR))));
+
+        $result = $action('url alias');
+
+        // Too few released modules to fill the limit, but the next link is not
+        // followed: no second request is sent.
+        self::assertCount(1, $this->history);
+        self::assertSame(['pathauto'], array_map(static fn(ModuleItem $module) => $module->machineName, $result->modules));
+    }
 }
