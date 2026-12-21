@@ -62,6 +62,8 @@ class Application extends ParentApplication
         $commands[] = new Command\Project\Releases();
         $commands[] = new Command\Project\ReleaseNotes();
         $commands[] = new Command\Project\Contains();
+        $commands[] = new Command\Project\Search();
+        $commands[] = new Command\Project\Show();
         $commands[] = new Command\Project\CloneProject();
         $commands[] = new Command\Maintainer\Issues();
         $commands[] = new Command\Maintainer\ReleaseNotes();

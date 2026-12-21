@@ -183,4 +183,47 @@ class ClientTest extends TestCase
         $this->expectExceptionMessage('Node 999999999 was not found on Drupal.org.');
         $client->getNode('999999999');
     }
+
+    public function testRequestsJsonApiWithBracketedQuery(): void
+    {
+        $document = $this->clientResponding(['data' => []])->getJsonApi('index/project_modules', [
+            'filter' => ['fulltext' => 'url alias', 'core' => ['operator' => '>', 'value' => 10000000]],
+            'page' => ['limit' => 5],
+        ]);
+
+        self::assertSame([], $document->data);
+        $request = $this->sentRequest();
+        self::assertSame('https://www.drupal.org/jsonapi/index/project_modules', (string) $request->getUri()->withQuery(''));
+        parse_str($request->getUri()->getQuery(), $query);
+        self::assertSame(['fulltext' => 'url alias', 'core' => ['operator' => '>', 'value' => '10000000']], $query['filter']);
+        self::assertSame(['limit' => '5'], $query['page']);
+        self::assertSame('application/vnd.api+json', $request->getHeaderLine('Accept'));
+    }
+
+    public function testFollowsJsonApiLinksAsGiven(): void
+    {
+        $next = 'https://www.drupal.org/jsonapi/index/project_modules?page%5Boffset%5D=16';
+        $this->clientResponding(['data' => []])->getJsonApi($next);
+
+        self::assertSame($next, (string) $this->sentRequest()->getUri());
+    }
+
+    public function testRefusesUrlsOutsideTheJsonApi(): void
+    {
+        $client = $this->clientResponding(['data' => []]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $client->getJsonApi('https://example.com/jsonapi/node/project_module');
+    }
+
+    public function testRequestsReleaseHistory(): void
+    {
+        $xml = '<?xml version="1.0"?><project><short_name>pathauto</short_name></project>';
+        $body = $this->client(false, new Response(200, ['Content-Type' => 'application/xml'], $xml))->getReleaseHistory('pathauto');
+
+        self::assertSame($xml, $body);
+        $request = $this->sentRequest();
+        self::assertSame('https://updates.drupal.org/release-history/pathauto/current', (string) $request->getUri());
+        self::assertSame('application/xml', $request->getHeaderLine('Accept'));
+    }
 }

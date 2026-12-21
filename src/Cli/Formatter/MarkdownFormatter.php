@@ -24,6 +24,10 @@ use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestListResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestResult;
 use mglaman\DrupalOrg\Result\MergeRequest\MergeRequestStatusResult;
 use mglaman\DrupalOrg\Result\Issue\IssueSearchResult;
+use mglaman\DrupalOrg\Result\Project\ModuleItem;
+use mglaman\DrupalOrg\Result\Project\ModuleReleaseItem;
+use mglaman\DrupalOrg\Result\Project\ModuleResult;
+use mglaman\DrupalOrg\Result\Project\ModuleSearchResult;
 use mglaman\DrupalOrg\Result\Project\ProjectCloneResult;
 use mglaman\DrupalOrg\Result\Project\ProjectContainsResult;
 use mglaman\DrupalOrg\Result\Project\ProjectIssuesResult;
@@ -148,6 +152,100 @@ class MarkdownFormatter extends AbstractFormatter
         $lines[] = '';
         $lines[] = $result->tags === [] ? 'None' : '- ' . implode("\n- ", $result->tags);
         return implode("\n", $lines);
+    }
+
+    protected function formatModuleSearch(ModuleSearchResult $result): string
+    {
+        $core = $result->minCore === 0 ? 'any core' : "Drupal {$result->minCore}+";
+        $lines = [];
+        $lines[] = "# Modules matching \"{$result->query}\"";
+        $lines[] = '';
+        $lines[] = $result->totalCountsShownModules()
+            ? sprintf('Showing %d of %d matches (%s, sorted by %s).', count($result->modules), $result->total, $core, $result->sort)
+            : sprintf('Showing %d matches (%s, with releases, sorted by %s).', count($result->modules), $core, $result->sort);
+        foreach ($result->modules as $module) {
+            $lines[] = '';
+            $lines = [...$lines, ...$this->moduleLines($module, '##')];
+        }
+        return implode("\n", $lines);
+    }
+
+    protected function formatModule(ModuleResult $result): string
+    {
+        $lines = $this->moduleLines($result->module, '#');
+        $composerRequire = $result->composerRequire();
+        $lines[] = '- **Install:** ' . ($composerRequire === null ? 'no releases to install' : "`{$composerRequire}`");
+        if ($result->creator !== null) {
+            $lines[] = "- **Creator:** {$result->creator}";
+        }
+        if ($result->supportedBranches !== []) {
+            $lines[] = '- **Supported branches:** ' . implode(', ', $result->supportedBranches);
+        }
+        if ($result->module->activeInstallsByBranch !== []) {
+            $branches = [];
+            foreach ($result->module->activeInstallsByBranch as $branch => $count) {
+                $branches[] = "{$branch}: " . number_format($count);
+            }
+            $lines[] = '- **Installs by branch:** ' . implode(', ', $branches);
+        }
+        $lines[] = '';
+        $lines[] = '## Supported releases';
+        $lines[] = '';
+        $lines = [...$lines, ...$this->moduleReleaseLines($result->supportedReleases)];
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @return string[]
+     */
+    private function moduleLines(ModuleItem $module, string $heading): array
+    {
+        $lines = [];
+        $lines[] = "{$heading} {$module->title} (`{$module->machineName}`)";
+        $lines[] = '';
+        if ($module->description !== '') {
+            $lines[] = $module->description;
+            $lines[] = '';
+        }
+        $lines[] = "- **Composer package:** `{$module->composerPackage}`";
+        $lines[] = '- **Active installs:** ' . ($module->activeInstalls === null ? 'unknown' : number_format($module->activeInstalls));
+        $lines[] = '- **Security coverage:** ' . ($module->securityCoverage ?? 'unknown');
+        $lines[] = '- **Drupal core:** ' . ($module->coreRange() ?? 'unknown');
+        $lines[] = '- **Has releases:** ' . ($module->hasReleases ? 'yes' : 'no');
+        $lines[] = '- **Maintenance status:** ' . ($module->maintenanceStatus ?? 'unknown');
+        $lines[] = '- **Development status:** ' . ($module->developmentStatus ?? 'unknown');
+        if ($module->categories !== []) {
+            $lines[] = '- **Categories:** ' . implode(', ', $module->categories);
+        }
+        $lines[] = "- **Project page:** {$module->url}";
+        return $lines;
+    }
+
+    /**
+     * @param ModuleReleaseItem[] $releases
+     *
+     * @return string[]
+     */
+    private function moduleReleaseLines(array $releases): array
+    {
+        if ($releases === []) {
+            return ['None'];
+        }
+        $lines = [];
+        $lines[] = '| Version | Date | Core | Security | Type |';
+        $lines[] = '|---------|------|------|----------|------|';
+        foreach ($releases as $release) {
+            $lines[] = sprintf(
+                '| [%s](%s) | %s | %s | %s | %s |',
+                $release->version,
+                $release->url,
+                $release->date === null ? 'unknown' : date('Y-m-d', $release->date),
+                str_replace('|', '\|', $release->coreCompatibility ?? 'unknown'),
+                $release->securityCovered ? 'covered' : 'not covered',
+                implode(', ', $release->releaseTypes)
+            );
+        }
+        return $lines;
     }
 
     protected function formatIssueFork(IssueForkResult $result): string

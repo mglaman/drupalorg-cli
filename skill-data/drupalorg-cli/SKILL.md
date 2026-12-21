@@ -87,8 +87,8 @@ Commands that fetch data accept `--format` / `-f`:
 |--------|-------------|---------|
 | `text` | Human-readable plain text (default) | All commands |
 | `json` | Machine-readable JSON | Most commands |
-| `md`   | Markdown suitable for display or copy-paste | `issue:show`, `issue:credits`, `issue:commit-message`, `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show`, `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
-| `llm`  | Structured XML optimised for agent consumption | `issue:show` (add `--with-comments` to include comment thread), `issue:credits`, `issue:commit-message`, `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show` (add `--with-comments` for review notes), `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `maintainer:issues` |
+| `md`   | Markdown suitable for display or copy-paste | `issue:show`, `issue:credits`, `issue:commit-message`, `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show`, `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `project:search`, `project:show`, `maintainer:issues` |
+| `llm`  | Structured XML optimised for agent consumption | `issue:show` (add `--with-comments` to include comment thread), `issue:credits`, `issue:commit-message`, `issue:get-fork`, `issue:forks`, `issue:leave-fork`, `mr:list`, `mr:status`, `mr:show` (add `--with-comments` for review notes), `mr:files`, `mr:diff`, `project:issues`, `project:releases`, `project:release-notes`, `project:contains`, `project:search`, `project:show`, `maintainer:issues` |
 
 **Agents should always pass `--format=llm`** to get rich, structured output
 with clearly labelled fields, contributor lists, and change records.
@@ -354,7 +354,7 @@ drupalorg project:issues [project] [type] [--category=bug|task|feature|support|p
 # Search issues for a project by title keyword
 # project is optional; auto-detected from git remote if omitted
 # --status: all (default), open, closed, rtbc, review; --limit defaults to 20
-drupalorg project:search [project] <query> [--status=all] [--limit=20] --format=llm
+drupalorg issue:search [project] <query> [--status=all] [--limit=20] --format=llm
 
 # List available releases for a project
 drupalorg project:releases <project> --format=llm
@@ -366,6 +366,24 @@ drupalorg project:release-notes <project> <release> --format=llm
 # Accepts a full or short SHA; project is auto-detected from git remote if omitted
 # Tags are ordered oldest first, so the first tag is the release that shipped it
 drupalorg project:contains [project] <sha> --format=llm
+
+# Keyword search over the Solr index behind core's Project Browser.
+# Relevance-ranked keyword search, not semantic: pass terms ("commerce paypal"),
+# not a sentence. By default leaves out obsolete, unmaintained (unsupported or
+# seeking new maintainer), security-revoked and release-less modules, and
+# modules without a Drupal 10+ release. --limit defaults to 15.
+drupalorg project:search <keywords...> --format=llm
+drupalorg project:search commerce payment --security-covered --sort=usage --format=llm
+drupalorg project:search seo --maintenance-status="actively maintained" --min-core=11 --format=llm
+# --sort: relevance (default), usage, newest, name; --min-core=0 for any core
+# --include-unmaintained, --include-obsolete, --include-unreleased loosen the defaults
+# --development-status="under active development" keeps only those statuses
+
+# Everything about one module: installs (per branch), security coverage,
+# maintenance and development status, core support, categories, description,
+# the newest release of each supported branch with its core compatibility,
+# and the composer require command. Use project:releases for every release.
+drupalorg project:show <machine_name> --format=llm
 
 # Install a project into the current Composer site as a git checkout
 # Run from the site root. Runs "composer require drupal/<project> --prefer-source".

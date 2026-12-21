@@ -3,12 +3,14 @@
 namespace mglaman\DrupalOrg;
 
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleRetry\GuzzleRetryMiddleware;
 use mglaman\DrupalOrg\Entity\File;
 use mglaman\DrupalOrg\Entity\IssueNode;
 use mglaman\DrupalOrg\Entity\Project;
 use mglaman\DrupalOrg\Entity\Release;
 use mglaman\DrupalOrg\GitLab\WorkItemRef;
+use Psr\Http\Message\ResponseInterface;
 
 class Client
 {
@@ -22,6 +24,16 @@ class Client
      * @var string
      */
     public const API_URL = 'https://www.drupal.org/api-d7/';
+
+    /**
+     * Drupal.org's JSON:API, which also serves the Project Browser search index.
+     */
+    public const JSONAPI_URL = 'https://www.drupal.org/jsonapi/';
+
+    /**
+     * The update status feed that Drupal sites read to check for new releases.
+     */
+    public const RELEASE_HISTORY_URL = 'https://updates.drupal.org/release-history/';
 
     /**
      * @param \GuzzleHttp\HandlerStack<mixed>|null $handler
@@ -133,6 +145,86 @@ class Client
             return null;
         }
         return Project::fromStdClass($list[0]);
+    }
+
+    /**
+     * Requests a Drupal.org JSON:API document.
+     *
+     * @param string $pathOrUrl
+     *   A path below the JSON:API root, such as "node/project_module", or a
+     *   full JSON:API URL, such as a document's links.next.href.
+     * @param array<string, mixed> $query
+     *   Query parameters; nested arrays build JSON:API filter[...] keys.
+     *
+     * @throws \InvalidArgumentException
+     *   When a full URL points outside Drupal.org's JSON:API.
+     * @throws \JsonException
+     */
+    public function getJsonApi(string $pathOrUrl, array $query = []): \stdClass
+    {
+        $document = $this->getJsonApiAsync($pathOrUrl, $query)->wait();
+        assert($document instanceof \stdClass);
+        return $document;
+    }
+
+    /**
+     * Requests a Drupal.org JSON:API document without waiting for it.
+     *
+     * @param array<string, mixed> $query
+     *
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     *   Resolves to the decoded document as a \stdClass.
+     *
+     * @see self::getJsonApi()
+     */
+    public function getJsonApiAsync(string $pathOrUrl, array $query = []): PromiseInterface
+    {
+        if (preg_match('#^https?://#', $pathOrUrl) === 1) {
+            if (!str_starts_with($pathOrUrl, self::JSONAPI_URL)) {
+                throw new \InvalidArgumentException(sprintf('Not a Drupal.org JSON:API URL: %s', $pathOrUrl));
+            }
+            $url = $pathOrUrl;
+        } else {
+            $url = self::JSONAPI_URL . ltrim($pathOrUrl, '/');
+        }
+        if ($query !== []) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+        }
+
+        return $this->client->requestAsync('GET', $url, [
+            'headers' => ['Accept' => 'application/vnd.api+json'],
+        ])->then(
+            static fn(ResponseInterface $res): \stdClass => \json_decode((string) $res->getBody(), false, 512, JSON_THROW_ON_ERROR)
+        );
+    }
+
+    /**
+     * Fetches a project's release history XML from updates.drupal.org.
+     *
+     * An unknown project still answers HTTP 200, with an <error> root element.
+     */
+    public function getReleaseHistory(string $machineName): string
+    {
+        $xml = $this->getReleaseHistoryAsync($machineName)->wait();
+        assert(is_string($xml));
+        return $xml;
+    }
+
+    /**
+     * Fetches a project's release history XML without waiting for it.
+     *
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     *   Resolves to the XML document as a string.
+     *
+     * @see self::getReleaseHistory()
+     */
+    public function getReleaseHistoryAsync(string $machineName): PromiseInterface
+    {
+        return $this->client->requestAsync('GET', self::RELEASE_HISTORY_URL . rawurlencode($machineName) . '/current', [
+            'headers' => ['Accept' => 'application/xml'],
+        ])->then(
+            static fn(ResponseInterface $res): string => (string) $res->getBody()
+        );
     }
 
     /**
