@@ -19,6 +19,7 @@ class CommitParserTest extends TestCase
             'fix maps to Bug' => ['fix: #123 correct the thing', 'Bug'],
             'feat maps to Feature' => ['feat: add a new thing', 'Feature'],
             'chore maps to Task' => ['chore: tidy up', 'Task'],
+            'task maps to Task' => ['task: #123 tidy up', 'Task'],
             'scope with spaces' => ['feat(CLI Tool): add a flag', 'Feature'],
             'scope with spaces and bang' => ['chore(Project management)!: drop support', 'Task'],
             'unmapped type' => ['docs: update readme', null],
