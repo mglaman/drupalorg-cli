@@ -65,10 +65,15 @@ Read the issue thread first (`issue:show <nid> --with-comments --format=llm`)
 and check the MR `author` in `mr:list` output. Pushing to an MR the user did
 not author requires the author's knowledge and a disclosing comment.
 
+Match the project's commit style (`git log --oneline -5`). The
+[Drupal.org format](https://www.drupal.org/docs/develop/git/git-for-drupal-project-maintainers/the-format-of-the-git-commit-message)
+is `<type>: #<nid> <summary>`, where `<type>` is `fix`, `feat`, `docs`, `test`,
+`refactor`, `perf`, `ci`, `task`, or `revert`.
+
 ```bash
 # Edit files, run local checks (phpcs, phpunit, phpstan), then stage and commit
 git add -p
-git commit -m "Issue #<nid> by <username>: <short description>"
+git commit -m "<type>: #<nid> <short description>"
 
 # Push to the fork (tracking is set up automatically by issue:checkout)
 git push
