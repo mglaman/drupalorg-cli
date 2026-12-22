@@ -11,6 +11,11 @@ the same as merge requests. See `ai-contribution-policy.md` in this directory.
 
 ## Prepare a Patch
 
+Match the project's commit style (`git log --oneline -5`). The
+[Drupal.org format](https://www.drupal.org/docs/develop/git/git-for-drupal-project-maintainers/the-format-of-the-git-commit-message)
+is `<type>: #<nid> <summary>`, where `<type>` is `fix`, `feat`, `docs`, `test`,
+`refactor`, `perf`, `ci`, `task`, or `revert`.
+
 ```bash
 # 1. Fetch the issue and its comments; read prior attempts before writing code
 drupalorg issue:show <nid> --with-comments --format=llm
@@ -21,7 +26,7 @@ drupalorg issue:branch <nid>
 
 # 3. Make your code changes, then stage and commit
 git add -p
-git commit -m "Issue #<nid> by <username>: <short description>"
+git commit -m "<type>: #<nid> <short description>"
 
 # 4. Run the project's local checks (phpcs, phpunit) and fix failures
 
@@ -53,7 +58,7 @@ the new patch so reviewers can see what changed between versions.
 ```bash
 # 1. Commit your updated changes on the issue branch
 git add -p
-git commit -m "Issue #<nid> by <username>: Address review feedback"
+git commit -m "<type>: #<nid> Address review feedback"
 
 # 2. Generate the interdiff (compares the two latest commits on the branch)
 drupalorg issue:interdiff [nid]
