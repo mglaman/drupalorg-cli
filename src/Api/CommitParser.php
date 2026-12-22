@@ -64,13 +64,13 @@ final class CommitParser
     public static function categoryFromConventionalCommit(string $title): ?string
     {
         $matches = [];
-        if (preg_match('/^(fix|feat|chore|docs|style|refactor|perf|test|build|ci)(?:\([^)]+\))?!?:\s/i', $title, $matches) !== 1) {
+        if (preg_match('/^(fix|feat|task|chore|docs|style|refactor|perf|test|build|ci)(?:\([^)]+\))?!?:\s/i', $title, $matches) !== 1) {
             return null;
         }
         return match (strtolower($matches[1])) {
             'fix' => 'Bug',
             'feat' => 'Feature',
-            'chore' => 'Task',
+            'task', 'chore' => 'Task',
             default => null,
         };
     }
