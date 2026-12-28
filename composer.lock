@@ -222,19 +222,21 @@
         },
         {
             "name": "dg/rss-php",
-            "version": "v1.7",
+            "version": "v1.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/dg/rss-php.git",
-                "reference": "bf5ab497046f9979a3a210104f7c73ce86bf68fe"
+                "reference": "5c14454f577c88e8832f0276ae80a99c9f5f527b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/dg/rss-php/zipball/bf5ab497046f9979a3a210104f7c73ce86bf68fe",
-                "reference": "bf5ab497046f9979a3a210104f7c73ce86bf68fe",
+                "url": "https://api.github.com/repos/dg/rss-php/zipball/5c14454f577c88e8832f0276ae80a99c9f5f527b",
+                "reference": "5c14454f577c88e8832f0276ae80a99c9f5f527b",
                 "shasum": ""
             },
             "require": {
+                "ext-curl": "*",
+                "ext-dom": "*",
                 "ext-simplexml": "*",
                 "php": ">=8.2"
             },
@@ -268,9 +270,9 @@
                 "rss"
             ],
             "support": {
-                "source": "https://github.com/dg/rss-php/tree/v1.7"
+                "source": "https://github.com/dg/rss-php/tree/v1.8"
             },
-            "time": "2026-02-25T00:47:42+00:00"
+            "time": "2026-12-23T21:40:01+00:00"
         },
         {
             "name": "doctrine/deprecations",
