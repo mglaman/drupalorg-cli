@@ -266,6 +266,9 @@ issue is public, so work through these steps:
    duplicates) and rejects labels the project doesn't have, suggesting the closest match.
    If it reports a duplicate, comment on that issue instead of creating a new one.
 3. **Create.** Prints the new `project/name#iid` ref, which the other issue commands accept.
+   Fails without creating anything if an open issue has a near-identical title, or if that
+   check can't run, so retrying after a timeout is safe. Pass `--allow-duplicate` to skip the
+   check once you've confirmed the listed issues are different.
 
 `--title` is required. `--category` is `bug`, `task`, `feature`, `support`, or `plan`;
 `--label` adds extra labels and can be repeated. Use `--confidential` for potential

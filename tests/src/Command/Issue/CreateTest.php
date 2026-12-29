@@ -24,7 +24,10 @@ class CreateTest extends TestCase
      */
     private ?array $created = null;
 
-    private function tester(string $createdDescription = ''): CommandTester
+    /**
+     * @param \stdClass[] $openIssues
+     */
+    private function tester(string $createdDescription = '', array $openIssues = []): CommandTester
     {
         $issue = new \stdClass();
         $issue->iid = 3590001;
@@ -33,6 +36,7 @@ class CreateTest extends TestCase
 
         $gitLabClient = $this->createMock(GitLabClient::class);
         $gitLabClient->method('getIssueTemplateNames')->willReturn(['Default']);
+        $gitLabClient->method('getIssues')->willReturn($openIssues);
         $gitLabClient->method('createIssue')
             ->willReturnCallback(function (...$args) use ($issue): \stdClass {
                 $this->created = $args;
@@ -163,6 +167,28 @@ class CreateTest extends TestCase
         self::assertSame(0, $tester->getStatusCode());
         self::assertIsArray($this->created);
         self::assertTrue($this->created[4]);
+    }
+
+    public function testRefusesDuplicateTitle(): void
+    {
+        $openIssue = (object) ['iid' => 7, 'title' => 'Title', 'web_url' => 'https://example.com/7'];
+        try {
+            $this->tester(openIssues: [$openIssue])->execute(['project' => 'tool', '--title' => 'Title', '--message' => 'Body']);
+            self::fail('Expected the duplicate to be refused.');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString('  #7 Title https://example.com/7', $e->getMessage());
+        }
+        self::assertNull($this->created);
+    }
+
+    public function testAllowDuplicateCreatesIssue(): void
+    {
+        $openIssue = (object) ['iid' => 7, 'title' => 'Title', 'web_url' => 'https://example.com/7'];
+        $tester = $this->tester(openIssues: [$openIssue]);
+        $tester->execute(['project' => 'tool', '--title' => 'Title', '--message' => 'Body', '--allow-duplicate' => true]);
+
+        self::assertSame(0, $tester->getStatusCode());
+        self::assertIsArray($this->created);
     }
 
     public function testWarnsWhenGitLabFilledInTemplate(): void

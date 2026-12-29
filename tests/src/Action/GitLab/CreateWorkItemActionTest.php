@@ -253,7 +253,6 @@ class CreateWorkItemActionTest extends TestCase
 
         $gitLabClient = $this->createMock(GitLabClient::class);
         $gitLabClient->method('createIssue')->willReturn($issue);
-        $gitLabClient->expects(self::never())->method('getIssues');
 
         $result = (new CreateWorkItemAction($this->client(), $gitLabClient))('tool', 'Title');
 
@@ -263,5 +262,63 @@ class CreateWorkItemActionTest extends TestCase
             'Edit it at https://git.drupalcode.org/project/tool/-/work_items/12',
             (string) $result->templateNotice(),
         );
+    }
+
+    public function testRefusesToCreateDuplicate(): void
+    {
+        $gitLabClient = $this->createMock(GitLabClient::class);
+        $gitLabClient->expects(self::once())
+            ->method('getIssues')
+            ->with('project/tool', self::callback(static fn(array $params) => $params['search'] === 'Add a dry run flag'
+                && $params['state'] === 'opened'
+                && $params['in'] === 'title'))
+            ->willReturn([
+                (object) ['iid' => 7, 'title' => 'Add a  dry-run flag', 'web_url' => 'https://example.com/7'],
+                (object) ['iid' => 8, 'title' => 'Add a dry run flag to the importer and exporter commands', 'web_url' => 'https://example.com/8'],
+            ]);
+        $gitLabClient->expects(self::never())->method('createIssue');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage(
+            "No issue was created: project/tool has open issues with a near-identical title:\n"
+            . "  #7 Add a  dry-run flag https://example.com/7\n"
+            . 'Pass --allow-duplicate to create the issue anyway.',
+        );
+        (new CreateWorkItemAction($this->client(), $gitLabClient))('tool', 'Add a dry run flag', 'Body');
+    }
+
+    public function testCreatesIssueWhenNoTitleIsNearIdentical(): void
+    {
+        $gitLabClient = $this->createMock(GitLabClient::class);
+        $gitLabClient->method('getIssues')->willReturn([
+            (object) ['iid' => 8, 'title' => 'Add a dry run flag to the importer and exporter commands', 'web_url' => 'https://example.com/8'],
+        ]);
+        $gitLabClient->expects(self::once())->method('createIssue')->willReturn((object) ['iid' => 12]);
+
+        $result = (new CreateWorkItemAction($this->client(), $gitLabClient))('tool', 'Add a dry run flag', 'Body');
+
+        self::assertSame(12, $result->issueIid);
+    }
+
+    public function testRefusesToCreateWhenDuplicateLookupFails(): void
+    {
+        $gitLabClient = $this->createMock(GitLabClient::class);
+        $gitLabClient->method('getIssues')->willThrowException(new \Exception('Gateway Timeout', 504));
+        $gitLabClient->expects(self::never())->method('createIssue');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Could not check project/tool for duplicate issues, so no issue was created: Gateway Timeout. Try again, or pass --allow-duplicate to skip the check.');
+        (new CreateWorkItemAction($this->client(), $gitLabClient))('tool', 'Title', 'Body');
+    }
+
+    public function testAllowDuplicateSkipsLookup(): void
+    {
+        $gitLabClient = $this->createMock(GitLabClient::class);
+        $gitLabClient->expects(self::never())->method('getIssues');
+        $gitLabClient->expects(self::once())->method('createIssue')->willReturn((object) ['iid' => 12]);
+
+        $result = (new CreateWorkItemAction($this->client(), $gitLabClient))('tool', 'Title', 'Body', allowDuplicate: true);
+
+        self::assertSame(12, $result->issueIid);
     }
 }
