@@ -18,7 +18,8 @@ class WorkItemCreatedResult implements ResultInterface
      *   No description was given and the project has a Default issue
      *   template, which GitLab puts in the description (or did).
      * @param GitLabIssue[] $possibleDuplicates
-     *   Open issues with a near-identical title. Only checked on a dry run.
+     *   Open issues with a near-identical title. Only listed on a dry
+     *   run; a real run refuses to create the issue instead.
      */
     public function __construct(
         public readonly string $projectPath,

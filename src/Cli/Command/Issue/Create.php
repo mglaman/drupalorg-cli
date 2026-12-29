@@ -29,6 +29,7 @@ class Create extends Command
             ->addOption('label', 'l', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Extra GitLab label to add (repeatable), e.g. state::needsReview.')
             ->addOption('confidential', null, InputOption::VALUE_NONE, 'Create a confidential issue, e.g. for a potential security problem.')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print what would be created, possible duplicates, and the template GitLab would apply, without creating it.')
+            ->addOption('allow-duplicate', null, InputOption::VALUE_NONE, 'Create the issue even if an open issue has a near-identical title.')
             ->addOption('format', 'f', InputOption::VALUE_OPTIONAL, 'Output format: text, json, md, llm.', 'text')
             ->setDescription('Create an issue (GitLab work item) for a project.');
     }
@@ -59,9 +60,10 @@ class Create extends Command
         $labels = $this->stdIn->getOption('label');
         $dryRun = (bool) $this->stdIn->getOption('dry-run');
         $confidential = (bool) $this->stdIn->getOption('confidential');
+        $allowDuplicate = (bool) $this->stdIn->getOption('allow-duplicate');
 
         $action = new CreateWorkItemAction($this->client, $this->createGitLabClient());
-        $result = $action($project, $title, $description, $category, $labels, $dryRun, $confidential);
+        $result = $action($project, $title, $description, $category, $labels, $dryRun, $confidential, $allowDuplicate);
 
         $format = (string) $this->stdIn->getOption('format');
         if ($this->writeFormatted($result, $format)) {

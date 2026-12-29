@@ -29,6 +29,8 @@ class CreateWorkItemAction
 
     /**
      * @param string[] $labels
+     * @param bool $allowDuplicate
+     *   Create the issue even if an open issue has a near-identical title.
      */
     public function __invoke(
         string $project,
@@ -38,6 +40,7 @@ class CreateWorkItemAction
         array $labels = [],
         bool $dryRun = false,
         bool $confidential = false,
+        bool $allowDuplicate = false,
     ): WorkItemCreatedResult {
         $title = trim($title);
         if ($title === '') {
@@ -53,6 +56,11 @@ class CreateWorkItemAction
         $this->assertLabelsExist($projectPath, $labels);
 
         if ($dryRun) {
+            try {
+                $possibleDuplicates = $this->findOpenIssuesWithTitle($projectPath, $title);
+            } catch (\Exception) {
+                $possibleDuplicates = [];
+            }
             return new WorkItemCreatedResult(
                 projectPath: $projectPath,
                 title: $title,
@@ -60,8 +68,12 @@ class CreateWorkItemAction
                 labels: $labels,
                 confidential: $confidential,
                 usesDefaultTemplate: $description === '' && $this->hasDefaultTemplate($projectPath),
-                possibleDuplicates: $this->findOpenIssuesWithTitle($projectPath, $title),
+                possibleDuplicates: $possibleDuplicates,
             );
+        }
+
+        if (!$allowDuplicate) {
+            $this->assertNoDuplicates($projectPath, $title);
         }
 
         try {
@@ -159,26 +171,55 @@ class CreateWorkItemAction
     }
 
     /**
-     * Open issues with a near-identical title, so a dry run can flag
-     * duplicates such as a retried create.
+     * Refuses to create an issue that may already exist.
+     *
+     * A create that timed out may still have reached GitLab, so a retry must
+     * not go ahead when a duplicate is found or when the lookup fails.
+     */
+    private function assertNoDuplicates(string $projectPath, string $title): void
+    {
+        try {
+            $duplicates = $this->findOpenIssuesWithTitle($projectPath, $title);
+        } catch (\Exception $e) {
+            throw new \RuntimeException(sprintf(
+                'Could not check %s for duplicate issues, so no issue was created: %s. '
+                . 'Try again, or pass --allow-duplicate to skip the check.',
+                $projectPath,
+                rtrim($e->getMessage(), '.'),
+            ), 0, $e);
+        }
+        if ($duplicates === []) {
+            return;
+        }
+        throw new \RuntimeException(sprintf(
+            "No issue was created: %s has open issues with a near-identical title:\n%s\n"
+            . 'Pass --allow-duplicate to create the issue anyway.',
+            $projectPath,
+            implode("\n", array_map(
+                static fn(GitLabIssue $issue) => sprintf('  #%d %s %s', $issue->iid, $issue->title, $issue->webUrl),
+                $duplicates,
+            )),
+        ));
+    }
+
+    /**
+     * Open issues with a near-identical title, to flag duplicates such as a
+     * retried create.
      *
      * GitLab's search matches substrings, so its hits are narrowed to titles
      * at least 80% similar to this one.
      *
      * @return GitLabIssue[]
+     * @throws \Exception
      */
     private function findOpenIssuesWithTitle(string $projectPath, string $title): array
     {
-        try {
-            $issues = $this->gitLabClient->getIssues($projectPath, [
-                'state' => 'opened',
-                'search' => $title,
-                'in' => 'title',
-                'per_page' => 20,
-            ]);
-        } catch (\Exception) {
-            return [];
-        }
+        $issues = $this->gitLabClient->getIssues($projectPath, [
+            'state' => 'opened',
+            'search' => $title,
+            'in' => 'title',
+            'per_page' => 20,
+        ]);
         $normalize = static fn(string $text) => mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $text)));
         $wanted = $normalize($title);
         $matches = [];
